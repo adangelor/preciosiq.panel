@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth';
+import { destinoSeguro } from '../../core/destino';
 import { BackLinkComponent } from '../../layout/back-link/back-link';
 import { AuthLayoutComponent } from '../../layout/auth-layout/auth-layout';
 
@@ -20,6 +21,10 @@ export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+
+  // BP-365 (28-nov-2026) -- quien llega desde una invitación sin cuenta vuelve a /invitacion/:token después de
+  // registrarse. Antes iba siempre a /alta y terminaba creando un comercio nuevo en vez de sumarse al que lo invitó.
+  protected readonly volverA = destinoSeguro(inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl'));
 
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -46,7 +51,7 @@ export class RegisterComponent {
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          this.router.navigateByUrl('/alta');
+          this.router.navigateByUrl(this.volverA ?? '/alta');
         },
         error: (err) => {
           this.submitting.set(false);

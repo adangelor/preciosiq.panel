@@ -43,7 +43,7 @@
         <button type="button" class="auth-link" (click)="useOtpInstead()">Prefiero un código por mail</button>
       </div>
 
-      <p class="auth-hint auth-hint--end">¿No tenés cuenta? <a routerLink="/registrarme">Creala gratis</a></p>
+      <p class="auth-hint auth-hint--end">¿No tenés cuenta? <a routerLink="/registrarme" [queryParams]="volverA ? { returnUrl: volverA } : null">Creala gratis</a></p>
     </form>
   }
 

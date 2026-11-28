@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Router } from '@angular/router';
+import { Observable, finalize, map, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ChangePasswordRequest,
@@ -137,6 +138,49 @@ export class AuthService {
     } catch {
       return null; // token corrupto/no parseable -- tratarlo como invalido
     }
+  }
+
+  // ------------------------------------------------------------------ renovación (BP-365)
+  // 28-nov-2026 -- igual que DistribucionIQ, la caja (BP-363) y buscaprecios.app (BP-18). Antes el refresh se guardaba
+  // y nadie lo usaba: con el token vencido, cada pantalla mostraba "No se pudo cargar..." sin decir que había que volver
+  // a entrar. Hoy el token dura 365 días (TokenService), así que no se notaba; esto es lo que permite achicarlo (BP-362).
+  private readonly router = inject(Router);
+  private renovacionEnCurso$: Observable<string> | null = null;
+
+  /**
+   * Pide un access token nuevo con el refresh guardado. Cada renovación ROTA el refresh (el viejo deja de servir), así
+   * que hay UNA sola en curso y todas las requests la esperan.
+   */
+  renovarSesion(): Observable<string> {
+    if (this.renovacionEnCurso$) return this.renovacionEnCurso$;
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) return throwError(() => new Error('No hay refresh token guardado'));
+    this.renovacionEnCurso$ = this.http
+      .post<{ accessToken: string; refreshToken?: string }>(`${this.identityUrl}/RefreshToken`, { refreshToken })
+      .pipe(
+        timeout(15000),
+        map((r) => {
+          if (!r?.accessToken) throw new Error('RefreshToken respondió sin accessToken');
+          localStorage.setItem(ACCESS_TOKEN_KEY, r.accessToken);
+          if (r.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, r.refreshToken);
+          this.isAuthenticated.set(true);
+          this.isAdmin.set(this.hasRole('Admins'));   // los roles vienen en el token nuevo
+          return r.accessToken;
+        }),
+        finalize(() => (this.renovacionEnCurso$ = null)),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    return this.renovacionEnCurso$;
+  }
+
+  /** El backend rechazó el refresh: se cierra y se manda al ingreso, que vuelve a esta pantalla después de entrar. */
+  cerrarSesionVencida(): void {
+    if (!this.getAccessToken() && !this.getRefreshToken()) return;
+    const volver = this.router.url;
+    this.logout();
+    void this.router.navigate(['/login'], {
+      queryParams: { vencida: 1, ...(volver && !volver.startsWith('/login') ? { returnUrl: volver } : {}) },
+    });
   }
 
   // E10.5 -- TokenService.cs manda los roles como Claim(ClaimTypes.Role, ...), que el

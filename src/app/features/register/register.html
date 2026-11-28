@@ -41,6 +41,6 @@
       {{ submitting() ? 'Creando cuenta…' : 'Crear cuenta' }}
     </button>
 
-    <p class="auth-hint auth-hint--end">¿Ya tenés cuenta? <a routerLink="/login">Ingresá</a></p>
+    <p class="auth-hint auth-hint--end">¿Ya tenés cuenta? <a routerLink="/login" [queryParams]="volverA ? { returnUrl: volverA } : null">Ingresá</a></p>
   </form>
 </app-auth-layout>

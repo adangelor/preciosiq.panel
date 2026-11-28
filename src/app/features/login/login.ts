@@ -1,9 +1,10 @@
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../core/auth';
 import { BusinessAccountService } from '../../core/business-account';
+import { destinoSeguro } from '../../core/destino';
 import { environment } from '../../../environments/environment';
 import { BackLinkComponent } from '../../layout/back-link/back-link';
 import { AuthLayoutComponent } from '../../layout/auth-layout/auth-layout';
@@ -31,6 +32,12 @@ export class LoginComponent implements AfterViewInit {
   private readonly authService = inject(AuthService);
   private readonly businessAccountService = inject(BusinessAccountService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  // BP-365 (28-nov-2026) -- si authGuard mando para aca con un returnUrl (por ejemplo, alguien sin sesion abrio un link
+  // de invitacion /invitacion/:token), se vuelve AHI despues de entrar. Antes este panel no lo tenia (DistribucionIQ si,
+  // E4.7) y la invitacion se perdia. Solo rutas de este panel (destinoSeguro).
+  protected readonly volverA = destinoSeguro(this.route.snapshot.queryParamMap.get('returnUrl'));
 
   // E-Incident (19-ago-2026) -- los tres metodos de login (password/OTP/Google) mandaban
   // SIEMPRE a /alta, sin importar si la persona ya tenia un comercio dado de alta (con
@@ -42,6 +49,10 @@ export class LoginComponent implements AfterViewInit {
   // ninguna, a /alta. Si la consulta de getMine() falla (ej. token todavia no
   // propagado), se prioriza no trabar al usuario: cae a /alta como antes.
   private redirectAfterLogin(): void {
+    if (this.volverA) {
+      this.router.navigateByUrl(this.volverA);
+      return;
+    }
     this.businessAccountService
       .getMine()
       .pipe(catchError(() => of([])))
@@ -54,7 +65,10 @@ export class LoginComponent implements AfterViewInit {
 
   protected readonly step = signal<'password' | 'email' | 'otp'>('password');
   protected readonly submitting = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly errorMessage = signal<string | null>(
+    // BP-365 -- el interceptor manda aca con ?vencida=1 cuando el backend rechazo la renovacion.
+    this.route.snapshot.queryParamMap.get('vencida') ? 'Tu sesión venció. Entrá de nuevo para seguir.' : null
+  );
   protected readonly googleAvailable = signal(!!environment.googleWebClientId);
 
   ngAfterViewInit(): void {
