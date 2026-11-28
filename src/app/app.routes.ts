@@ -53,14 +53,17 @@ export const routes: Routes = [
     path: 'mi-tienda/cartel/:branchId',
     loadComponent: () => import('./features/mi-tienda/cartel').then((m) => m.CartelTiendaComponent),
     title: 'PreciosIQ — Cartel de la tienda',
-    canActivate: [authGuard],
+    // BP-365 (28-nov-2026): las rutas de impresión estaban fuera del shell y solo con authGuard, así que no pasaban por el
+    // cambio obligado de contraseña ni por el del Encargado. Los carteles de góndola (abajo) NO llevan encargadoGuard: el
+    // Encargado los imprime desde /carteles.
+    canActivate: [authGuard, cambioObligadoGuard, encargadoGuard],
   },
   {
     // BP-181 (21-oct-2026) -- carteles de góndola para imprimir, FUERA del shell (como el cartel de la tienda).
     path: 'precios/carteles',
     loadComponent: () => import('./features/precios-formacion/carteles').then((m) => m.CartelesGondolaComponent),
     title: 'PreciosIQ — Carteles de góndola',
-    canActivate: [authGuard],
+    canActivate: [authGuard, cambioObligadoGuard],
   },
   {
     // BP-150 (17-oct-2026) -- la hoja para armar un pedido, FUERA del shell (como el cartel) para que se
@@ -68,14 +71,14 @@ export const routes: Routes = [
     path: 'pedidos/imprimir/:tiendaId/:codigo',
     loadComponent: () => import('./features/pedidos/pedido-imprimir').then((m) => m.PedidoImprimirComponent),
     title: 'PreciosIQ — Pedido para armar',
-    canActivate: [authGuard],
+    canActivate: [authGuard, cambioObligadoGuard, encargadoGuard],
   },
   {
     // BP-180 bloque 3 (22-oct-2026) -- la orden de compra para imprimir o PDF, FUERA del shell (como la hoja del pedido).
     path: 'compras/ordenes/imprimir/:id',
     loadComponent: () => import('./features/gestion/orden-imprimir').then((m) => m.OrdenImprimirComponent),
     title: 'PreciosIQ — Orden de compra',
-    canActivate: [authGuard],
+    canActivate: [authGuard, cambioObligadoGuard, encargadoGuard],
   },
   {
     // E1.6 (16-ago-2026) -- shell con logo/nombre del comercio + nav, envolviendo TODAS

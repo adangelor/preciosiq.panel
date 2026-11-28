@@ -272,7 +272,7 @@ export class StockComponent implements OnInit, OnDestroy {
     this.erroresPlanilla.set([]);
     this.error.set(null);
     try {
-      const XLSX = await import('xlsx');
+      const XLSX = await import('@e965/xlsx');
       const libro = /\.csv$/i.test(archivo.name)
         ? XLSX.read(await archivo.text(), { type: 'string', raw: true })
         : XLSX.read(await archivo.arrayBuffer());
@@ -307,7 +307,7 @@ export class StockComponent implements OnInit, OnDestroy {
         items.push(...r.items);
         if (items.length >= r.total || r.items.length === 0) break;
       }
-      const XLSX = await import('xlsx');
+      const XLSX = await import('@e965/xlsx');
       const libro = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filasExcelStock(items, sucursales)), 'Stock');
       XLSX.writeFile(libro, `stock-${new Date().toISOString().slice(0, 10)}.xlsx`);

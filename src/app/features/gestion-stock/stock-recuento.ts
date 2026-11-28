@@ -239,7 +239,7 @@ export class StockRecuentoComponent implements OnInit {
     this.error.set(null);
     this.previa.set(null);
     try {
-      const XLSX = await import('xlsx');
+      const XLSX = await import('@e965/xlsx');
       // Un CSV se lee como texto: si no, "0000000000017" se vuelve el número 17.
       const libro = /\.csv$/i.test(archivo.name)
         ? XLSX.read(await archivo.text(), { type: 'string', raw: true })

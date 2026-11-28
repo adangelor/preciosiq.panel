@@ -31,12 +31,12 @@
     "@angular/material": "^20.2.14",
     "@angular/platform-browser": "^20.3.0",
     "@angular/router": "^20.3.0",
+    "@e965/xlsx": "^0.20.3",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "leaflet": "^1.9.4",
     "qrcode": "1.5",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "xlsx": "^0.18.5",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {

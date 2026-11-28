@@ -178,7 +178,7 @@ export class SimulacionCargaComponent implements OnInit {
         filas.push(...r.items);
         if (p * r.pageSize >= r.total) break;
       }
-      const XLSX = await import('xlsx');
+      const XLSX = await import('@e965/xlsx');
       const libro = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filasExcelSimulacion(filas)), 'Simulación');
       XLSX.writeFile(libro, `simulacion-carga-${new Date().toISOString().slice(0, 10)}.xlsx`);

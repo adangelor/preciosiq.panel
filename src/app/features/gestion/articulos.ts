@@ -210,7 +210,7 @@ export class ArticulosComponent implements OnInit, OnDestroy {
       next: async (items) => {
         try {
           // SheetJS dinámico, como el dashboard: no engorda el bundle de entrada.
-          const XLSX = await import('xlsx');
+          const XLSX = await import('@e965/xlsx');
           const libro = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filasExcel(items)), 'Artículos');
           const hoy = new Date().toISOString().slice(0, 10);

@@ -179,7 +179,7 @@ export class StockMovimientoComponent implements OnInit {
   protected async excelMermas(): Promise<void> {
     const r = this.informe();
     if (!r) return;
-    const XLSX = await import('xlsx');
+    const XLSX = await import('@e965/xlsx');
     const libro = XLSX.utils.book_new();
     const f = filasExcelMermas(r);
     XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(f.porMotivo), 'Por motivo');

@@ -493,7 +493,7 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
         items.push(...r.items);
         if (items.length >= r.total || r.items.length === 0) break;
       }
-      const XLSX = await import('xlsx');
+      const XLSX = await import('@e965/xlsx');
       const libro = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filasExcelSugeridos(items)), 'Sugeridos');
       XLSX.writeFile(libro, `precios-sugeridos-${hoyIso()}.xlsx`);

@@ -95,7 +95,7 @@ export class LibroIvaComponent implements OnInit {
   async excel(): Promise<void> {
     const l = this.libro();
     if (!l) return;
-    const XLSX = await import('xlsx');
+    const XLSX = await import('@e965/xlsx');
     const hoja = XLSX.utils.aoa_to_sheet(filasDelLibro(l));
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, hoja, `Compras ${l.mes}`);

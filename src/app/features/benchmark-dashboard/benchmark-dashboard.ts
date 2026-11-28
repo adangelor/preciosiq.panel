@@ -649,7 +649,7 @@ export class BenchmarkDashboardComponent implements OnInit {
 
     this.exportingReport.set(true);
     try {
-      const XLSX = await import('xlsx');
+      const XLSX = await import('@e965/xlsx');
       const workbook = XLSX.utils.book_new();
 
       const categoryRow = (c: BenchmarkCategoryResult) => ({
