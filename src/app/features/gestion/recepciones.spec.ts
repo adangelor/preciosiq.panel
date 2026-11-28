@@ -20,7 +20,7 @@ const sucursal = (branchId: string, branchName: string) =>
 function contexto(): Partial<GestionContextoService> {
   const g: GestionContexto = {
     businessAccountId: 10, branches: [sucursal('999-13', 'Centro'), sucursal('999-14', 'Norte')],
-    gestionArticulos: true, gestionStock: true, formacionPrecios: true, compras: true, tier: 'avanzado',
+    gestionArticulos: true, gestionStock: true, formacionPrecios: true, compras: true, tareasSucursales: false, tier: 'avanzado',
   };
   return { load: () => of(g) };
 }

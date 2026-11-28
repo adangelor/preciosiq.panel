@@ -16,7 +16,7 @@ const ARTICULOS = `${environment.apiBaseUrl}business/articles`;
 
 function contexto(compras: boolean): Partial<GestionContextoService> {
   const g: GestionContexto = {
-    businessAccountId: 10, branches: [], gestionArticulos: true, gestionStock: true, formacionPrecios: true, compras, tier: 'avanzado',
+    businessAccountId: 10, branches: [], gestionArticulos: true, gestionStock: true, formacionPrecios: true, compras, tareasSucursales: false, tier: 'avanzado',
   };
   return { load: () => of(g) };
 }
