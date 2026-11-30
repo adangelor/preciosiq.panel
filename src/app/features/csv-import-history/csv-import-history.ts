@@ -1,8 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { CsvImportService } from '../../core/csv-import';
 import { CsvImportBatch, CsvImportGroup, RevisionAplicada, RevisionProductos } from '../../core/csv-import.models';
 import { BusinessContextService } from '../../core/business-context';
@@ -13,6 +13,17 @@ import { PromosParaConfirmarComponent } from '../../shared/promos-para-confirmar
 type FilaHistorial =
   | { tipo: 'lote'; importedAt: string; lote: CsvImportBatch }
   | { tipo: 'grupo'; importedAt: string; grupo: CsvImportGroup };
+
+// 30-nov-2026 -- lo que se daria de baja al aplicar el catalogo completo de una carga (un lote o una carga agrupada).
+interface CatalogoPorConfirmar {
+  batchId: number | null;
+  groupId: number | null;
+  destino: string;
+  bajas: number;
+  sospechoso: boolean;
+  ejemplos: string[];
+  porSucursal: { nombre: string; aplicado: boolean; bajas: number; publicadosAntes: number; vinieron: number }[];
+}
 
 // E5.5 (16-ago-2026) -- pedido de Andres tras un import real con el separador decimal
 // mal configurado (~900% de mas en casi todos los precios): "como elimino los precios
@@ -28,7 +39,7 @@ type FilaHistorial =
 @Component({
   selector: 'app-csv-import-history',
   standalone: true,
-  imports: [RouterLink, DatePipe, PromosParaConfirmarComponent],
+  imports: [RouterLink, DatePipe, DecimalPipe, PromosParaConfirmarComponent],
   templateUrl: './csv-import-history.html',
   styleUrl: './csv-import-history.scss',
 })
@@ -193,6 +204,113 @@ export class CsvImportHistoryComponent implements OnInit {
     });
   }
 
+  // ─────────────────────────────────────────────────────────────
+  // 30-nov-2026 -- catalogo completo desde el historial. Hasta aca solo se podia confirmar al terminar una carga hecha
+  // a mano: las de la tarea automatica (BP-127) que pasaban el tope quedaban sin aplicar para siempre (MAG junto 2.341
+  // en un mes y medio). Cuenta primero (aplicar = false) y aplica con confirmacion; el servidor lo deja solo en la
+  // ultima planilla vigente de cada sucursal.
+  // ─────────────────────────────────────────────────────────────
+  protected readonly contandoCatalogo = signal(false);
+  protected readonly aplicandoCatalogo = signal(false);
+  protected readonly catalogo = signal<CatalogoPorConfirmar | null>(null);
+
+  protected bajasDelGrupo(g: CsvImportGroup): number {
+    return g.lotes.reduce((n, l) => n + (l.revertedAt ? 0 : (l.bajasCatalogo ?? 0)), 0);
+  }
+
+  /** Se aplica en todas las sucursales de la carga o en ninguna: cada una, pendiente y aplicable o ya aplicada. */
+  protected catalogoDelGrupoSePuede(g: CsvImportGroup): boolean {
+    return (
+      !g.deshechaEnParte &&
+      g.lotes.some((l) => l.catalogoSePuede) &&
+      g.lotes.every((l) => l.catalogoSePuede || l.catalogoAplicadoAt)
+    );
+  }
+
+  private pedirCatalogo(batchId: number | null, groupId: number | null, destino: string, aplicar: boolean): Observable<CatalogoPorConfirmar> {
+    const cuenta = this.businessAccountId!;
+    if (groupId != null) {
+      return this.csvImportService.catalogoCompletoGrupo(groupId, cuenta, aplicar).pipe(
+        map((r) => ({
+          batchId,
+          groupId,
+          destino,
+          // Las sucursales donde ya estaba aplicado no se vuelven a contar.
+          bajas: r.porSucursal.reduce((n, s) => n + (s.aplicado && !aplicar ? 0 : s.bajas), 0),
+          sospechoso: r.sospechoso,
+          ejemplos: [...new Set(r.porSucursal.flatMap((s) => s.ejemplos))].slice(0, 10),
+          porSucursal: r.porSucursal.map((s) => ({
+            nombre: s.branchName,
+            aplicado: s.aplicado,
+            bajas: s.bajas,
+            publicadosAntes: s.publicadosAntes,
+            vinieron: s.vinieronEnElArchivo,
+          })),
+        })),
+      );
+    }
+    return this.csvImportService.catalogoCompleto(batchId!, cuenta, aplicar).pipe(
+      map((r) => ({
+        batchId,
+        groupId,
+        destino,
+        bajas: r.bajas,
+        sospechoso: r.publicadosAntes > 0 && r.bajas > r.publicadosAntes / 2,
+        ejemplos: r.ejemplos,
+        porSucursal: [
+          { nombre: destino, aplicado: r.aplicado, bajas: r.bajas, publicadosAntes: r.publicadosAntes, vinieron: r.vinieronEnElArchivo },
+        ],
+      })),
+    );
+  }
+
+  protected contarCatalogo(batchId: number | null, groupId: number | null, destino: string): void {
+    if (!this.businessAccountId || this.contandoCatalogo() || this.aplicandoCatalogo()) return;
+    this.catalogo.set(null);
+    this.errorMessage.set(null);
+    this.undoMessage.set(null);
+    this.contandoCatalogo.set(true);
+    this.pedirCatalogo(batchId, groupId, destino, false).subscribe({
+      next: (c) => {
+        this.contandoCatalogo.set(false);
+        this.catalogo.set(c);
+        setTimeout(() => document.getElementById('catalogo-completo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      },
+      error: (err) => {
+        this.contandoCatalogo.set(false);
+        this.mostrarError(err?.error?.error ?? 'No pudimos contar los productos que no vinieron en el archivo.');
+      },
+    });
+  }
+
+  protected aplicarCatalogo(): void {
+    const c = this.catalogo();
+    if (!c || !this.businessAccountId || this.aplicandoCatalogo()) return;
+    this.errorMessage.set(null);
+    this.aplicandoCatalogo.set(true);
+    this.pedirCatalogo(c.batchId, c.groupId, c.destino, true).subscribe({
+      next: () => {
+        this.aplicandoCatalogo.set(false);
+        this.catalogo.set(null);
+        this.undoMessage.set(
+          `Listo: ${c.bajas.toLocaleString('es-AR')} producto${c.bajas === 1 ? ' pasó' : 's pasaron'} a sin stock en ${c.destino}.`,
+        );
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.loadBatches();
+      },
+      error: (err) => {
+        this.aplicandoCatalogo.set(false);
+        this.mostrarError(err?.error?.error ?? 'No se pudieron pasar a sin stock. Probá de nuevo.');
+      },
+    });
+  }
+
+  /** El mensaje de error va arriba de todo: que se vea aunque la tabla sea larga. */
+  private mostrarError(mensaje: string): void {
+    this.errorMessage.set(mensaje);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   protected destinoDeLaCarga(g: CsvImportGroup): string {
     const n = `${g.sucursales} sucursal${g.sucursales === 1 ? '' : 'es'}`;
     return g.destino === 'zona' ? `Zona ${g.zonaNombre ?? ''} · ${n}` : `Todas las sucursales · ${g.sucursales}`;
@@ -214,6 +332,7 @@ export class CsvImportHistoryComponent implements OnInit {
     if (!confirmed) return;
 
     this.undoingId.set(String(batch.id));
+    this.catalogo.set(null);
     this.errorMessage.set(null);
     this.undoMessage.set(null);
 
@@ -255,6 +374,7 @@ export class CsvImportHistoryComponent implements OnInit {
     if (!confirmed) return;
 
     this.undoingId.set(`g${g.id}`);
+    this.catalogo.set(null);
     this.errorMessage.set(null);
     this.undoMessage.set(null);
 

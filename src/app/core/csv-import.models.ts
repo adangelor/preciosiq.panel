@@ -399,6 +399,10 @@ export interface CsvImportBatch {
   revertedAt: string | null;
   groupId?: number | null;   // BP-132: la carga agrupada de la que es parte (null = una sola sucursal)
   promosSinConfirmar?: number;   // BP-169: promos que quedaron "para confirmar" en este lote
+  // 30-nov-2026 -- catálogo completo desde el historial (un backend anterior no los manda: no hay botón).
+  catalogoSePuede?: boolean;
+  catalogoAplicadoAt?: string | null;
+  bajasCatalogo?: number | null;
 }
 
 // BP-132 (16-oct-2026) -- GET /groups: una carga a una zona o a todas las sucursales, con el lote de cada una.

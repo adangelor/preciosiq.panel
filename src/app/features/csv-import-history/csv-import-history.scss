@@ -170,3 +170,63 @@
 a.link-btn {
   margin-left: 0.6rem;
 }
+
+// 30-nov-2026 -- catalogo completo desde el historial.
+.bajas {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.link-btn--catalogo {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--warning);
+  text-align: left;
+}
+
+.catalogo {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.catalogo--ojo {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.catalogo h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.6rem;
+}
+
+.catalogo p {
+  font-size: 0.9rem;
+  margin: 0.8rem 0;
+}
+
+.catalogo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.catalogo__no {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.catalogo__no:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

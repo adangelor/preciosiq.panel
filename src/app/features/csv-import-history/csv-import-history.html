@@ -83,6 +83,53 @@
         <a routerLink="/precios/carga-masiva">Cargar un CSV →</a>
       </p>
     } @else {
+      <!-- 30-nov-2026 -- catálogo completo desde el historial: primero se cuenta y se muestra, después se confirma. -->
+      @if (contandoCatalogo()) {
+        <p class="hint" role="status"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Buscando lo que no vino en el archivo…</p>
+      }
+      @if (catalogo(); as c) {
+        <div class="catalogo" id="catalogo-completo" [class.catalogo--ojo]="c.sospechoso">
+          @if (c.bajas === 0) {
+            <p>En {{ c.destino }} vino todo lo que tenías publicado: no hay nada para pasar a sin stock.</p>
+            <button type="button" class="catalogo__no" (click)="catalogo.set(null)">Cerrar</button>
+          } @else {
+            <h2>{{ c.bajas | number: '1.0-0' }} producto{{ c.bajas === 1 ? '' : 's' }} no {{ c.bajas === 1 ? 'vino' : 'vinieron' }} en el archivo</h2>
+            <table class="preview-table">
+              <thead><tr><th>Sucursal</th><th>Publicados antes</th><th>Vinieron en el archivo</th><th>Pasan a sin stock</th></tr></thead>
+              <tbody>
+                @for (s of c.porSucursal; track s.nombre) {
+                  <tr>
+                    <td>{{ s.nombre }}</td>
+                    @if (s.aplicado) {
+                      <td colspan="2">Ya se aplicó</td>
+                    } @else {
+                      <td>{{ s.publicadosAntes | number: '1.0-0' }}</td>
+                      <td>{{ s.vinieron | number: '1.0-0' }}</td>
+                    }
+                    <td>{{ s.bajas | number: '1.0-0' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <p>
+              Dejan de aparecer en BuscaPrecios y en misuper.app quedan como "Sin stock", sin precio.
+              Cuando vuelvan en una planilla, se publican solos. Si deshacés esta carga, vuelven.
+            </p>
+            @if (c.sospechoso) {
+              <p><strong>Ojo: es más de la mitad de lo que tenías publicado.</strong> ¿Seguro que el archivo es el catálogo entero?</p>
+            }
+            @if (c.ejemplos.length > 0) {
+              <p class="hint">Por ejemplo: {{ c.ejemplos.join(' · ') }}{{ c.bajas > c.ejemplos.length ? '…' : '' }}</p>
+            }
+            <div class="catalogo__acciones">
+              <button type="button" class="btn" [disabled]="aplicandoCatalogo()" (click)="aplicarCatalogo()">
+                {{ aplicandoCatalogo() ? 'Pasando a sin stock…' : 'Sí, pasarlos a sin stock' }}
+              </button>
+              <button type="button" class="catalogo__no" [disabled]="aplicandoCatalogo()" (click)="catalogo.set(null)">No, dejarlos publicados</button>
+            </div>
+          }
+        </div>
+      }
       <div class="tabla-scroll">
       <table class="preview-table">
         <thead>
@@ -116,6 +163,9 @@
                   } @else {
                     <span class="status-badge status-badge--active">Vigente</span>
                   }
+                  @if (!b.revertedAt && b.catalogoAplicadoAt) {
+                    <span class="bajas">{{ b.bajasCatalogo ?? 0 | number: '1.0-0' }} a sin stock</span>
+                  }
                 </td>
                 <td>
                   @if (!b.revertedAt) {
@@ -128,6 +178,12 @@
                     @if (sinConfirmar()[b.id] > 0) {
                       <button type="button" class="link-btn link-btn--warning" [attr.aria-expanded]="promosAbiertas()?.batchId === b.id" (click)="alternarPromos(b.id)">
                         {{ sinConfirmar()[b.id] }} {{ sinConfirmar()[b.id] === 1 ? 'promo' : 'promos' }} sin confirmar
+                      </button>
+                    }
+                    <!-- 30-nov-2026 -- catálogo completo: solo en la última carga vigente de la sucursal. -->
+                    @if (b.catalogoSePuede) {
+                      <button type="button" class="link-btn link-btn--catalogo" [disabled]="contandoCatalogo()" (click)="contarCatalogo(b.id, null, b.branchName)">
+                        Pasar a sin stock lo que no vino
                       </button>
                     }
                   }
@@ -157,6 +213,9 @@
                   } @else {
                     <span class="status-badge status-badge--active">Vigente</span>
                   }
+                  @if (!g.revertedAt && bajasDelGrupo(g); as n) {
+                    <span class="bajas">{{ n | number: '1.0-0' }} a sin stock</span>
+                  }
                 </td>
                 <td>
                   @if (!g.revertedAt) {
@@ -167,6 +226,11 @@
                     @if (sinConfirmarDelGrupo(g); as pend) {
                       <button type="button" class="link-btn link-btn--warning" [attr.aria-expanded]="promosAbiertas()?.batchId === pend.batchId" (click)="alternarPromos(pend.batchId, g)">
                         {{ pend.n }} {{ pend.n === 1 ? 'promo' : 'promos' }} sin confirmar
+                      </button>
+                    }
+                    @if (catalogoDelGrupoSePuede(g)) {
+                      <button type="button" class="link-btn link-btn--catalogo" [disabled]="contandoCatalogo()" (click)="contarCatalogo(null, g.id, destinoDeLaCarga(g))">
+                        Pasar a sin stock lo que no vino
                       </button>
                     }
                   }
