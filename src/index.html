@@ -134,14 +134,8 @@
     <!-- Bootstrap JS (navbar, modales, scrollspy) -- lo usa la landing (features/landing) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/home/js/scripts.js"></script>
-    <!--Omnivox Chat Widget-->
-    <script
-      src="https://omnivox.chat/js/omnivox.widget.js"
-      data-channel="bf0994ff-2a87-4a14-9331-17391874b925"
-      data-position="bottom-right"
-      async
-      defer
-    ></script>
+    <!-- Omnivox Chat Widget: BP-395 (4-dic-2026) ya no se carga acá. Preciosa (la landing) la monta
+       features/landing/chat-omnivox.ts y el asistente del panel, core/asistente-omnivox.ts. -->
     <!-- Omnivox Agenda (11-oct-2026) -- calendario de turnos del modal "Agendar demo" de la landing.
        SIN data-tenant a proposito: asi el bundle no se monta solo al cargar y se limita a dejar el
        global window.OmnivoxAgenda, que features/landing/agenda-omnivox.ts monta cuando su div existe. -->

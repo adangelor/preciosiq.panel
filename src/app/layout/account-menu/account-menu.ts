@@ -5,6 +5,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { AuthService } from '../../core/auth';
+import { AsistenteOmnivoxService } from '../../core/asistente-omnivox';
 import { ProfileService } from '../../core/profile';
 import { profileInitials, resolveProfilePictureUrl, UserProfileResponse } from '../../core/profile.models';
 
@@ -26,6 +27,7 @@ import { profileInitials, resolveProfilePictureUrl, UserProfileResponse } from '
 })
 export class AccountMenuComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  private readonly asistente = inject(AsistenteOmnivoxService);   // BP-395
   private readonly profileService = inject(ProfileService);
 
   protected readonly profile = signal<UserProfileResponse | null>(null);
@@ -46,6 +48,7 @@ export class AccountMenuComponent implements OnInit {
   // 27-oct-2026 -- recarga entera: los servicios raiz (avisos de arriba, cuenta) guardan lo del usuario anterior, y con
   // navigateByUrl el siguiente veia el mail sin confirmar y el cobro del que salio. Igual en distribucioniq.panel.
   protected logout(): void {
+    this.asistente.desactivar();   // BP-395: OmnivoxWidget.identify(null) antes de irse
     this.authService.logout();
     window.location.assign('/login');
   }

@@ -10,6 +10,8 @@ export const environment = {
   // TODO: mismo Web Client ID que usa la app movil (config "Google:WebClientId" del
   // backend) -- sin esto el boton de Google no valida contra la audiencia correcta.
   googleWebClientId: '',
+  // BP-395 (4-dic-2026) -- el canal "Asistente del panel" del tenant preciosiq de Omnivox. Vacío = no se monta nada.
+  asistenteCanalId: '26841c59-c0a9-4013-a199-6a6a1ef8dced',
   // E5.7 (25-ago-2026) -- carga masiva por lotes (features/csv-import). chunkRows =
   // filas por llamada a POST /run (el backend la capea con CsvImport:MaxChunkRows de
   // appsettings.json); retryCount/retryDelayMs = reintentos ante cortes de red/proxy

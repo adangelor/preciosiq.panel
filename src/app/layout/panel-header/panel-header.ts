@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  OnDestroy,
   OnInit,
   computed,
   effect,
@@ -29,6 +30,7 @@ import { GESTION_VISIBLE } from '../../core/gestion-contexto';
 import { ROL_ENCARGADO } from '../../core/encargado-guard';
 import { TareasService } from '../../core/tareas';
 import { AlertasService } from '../../core/alertas';
+import { AsistenteOmnivoxService } from '../../core/asistente-omnivox';
 
 // E1.7 (16-ago-2026) -- pedido de Andres: unificar interfaz con distribucioniq.panel
 // (menu lateral + barra superior sticky con logo/usuario), en vez del header simple sin
@@ -54,8 +56,10 @@ import { AlertasService } from '../../core/alertas';
   templateUrl: './panel-header.html',
   styleUrl: './panel-header.scss',
 })
-export class PanelHeaderComponent implements OnInit {
+export class PanelHeaderComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
+  /** BP-395: el asistente de Omnivox con la identidad del usuario; solo en las pantallas con menú y si el plan lo trae. */
+  private readonly asistente = inject(AsistenteOmnivoxService);
   private readonly businessAccountService = inject(BusinessAccountService);
   private readonly subscriptionService = inject(BusinessSubscriptionService);
   private readonly breakpointObserver = inject(BreakpointObserver);
@@ -217,6 +221,11 @@ export class PanelHeaderComponent implements OnInit {
     this.marginSyncFrame = requestAnimationFrame(tick);
   }
 
+  /** BP-395: al salir de las pantallas con menú (los carteles para imprimir, la landing, el ingreso) el asistente se va. */
+  ngOnDestroy(): void {
+    this.asistente.desactivar();
+  }
+
   ngOnInit(): void {
     // Best-effort: si falla (o todavia no hay cuenta) el shell se ve igual, solo sin
     // nombre/logo de marca en el header -- no bloquea la navegacion.
@@ -229,7 +238,13 @@ export class PanelHeaderComponent implements OnInit {
         // BP-226: el Encargado no ve la tienda ni sus pedidos (el backend se los cierra): no se vigilan.
         if (accounts[0].rol !== ROL_ENCARGADO) this.avisos.vigilar(accounts[0].businessAccountId);
         this.subscriptionService.getStatus(accounts[0].businessAccountId).subscribe({
-          next: (s) => { this.planStatus.set(s); this.refrescarTareas(true); this.refrescarAlertas(true); },
+          next: (s) => {
+            this.planStatus.set(s);
+            this.refrescarTareas(true);
+            this.refrescarAlertas(true);
+            // BP-395: Avanzado y Cadena (con la prueba). El Encargado no. Sin eso ni se pide el pase.
+            if (s.hasAsistente && accounts[0].rol !== ROL_ENCARGADO) void this.asistente.activar(accounts[0].businessAccountId);
+          },
           error: () => {},
         });
         // BP-226 bloque 7: el globito de las tareas.
@@ -258,6 +273,7 @@ export class PanelHeaderComponent implements OnInit {
   protected cambiarCuenta(businessAccountId: string): void {
     const id = Number(businessAccountId);
     if (!id || id === this.cuentas()[0]?.businessAccountId) return;
+    this.asistente.desactivar();   // BP-395: el pase es de la cuenta que se deja
     this.businessAccountService.elegirCuenta(id);
     window.location.reload();
   }

@@ -146,3 +146,6 @@ html {
     display: none !important;
   }
 }
+
+// BP-395: la burbuja de Omnivox (el asistente del panel y Preciosa en la landing) no sale en nada que se imprima.
+@media print { #omnivox-widget-root { display: none !important; } }

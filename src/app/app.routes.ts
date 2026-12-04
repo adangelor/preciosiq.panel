@@ -3,6 +3,7 @@ import { adminGuard } from './core/admin-guard';
 import { authGuard, cambioObligadoGuard } from './core/auth-guard';
 import { encargadoGuard } from './core/encargado-guard';
 import { guestGuard } from './core/guest-guard';
+import { abrirChatOmnivox, cerrarChatOmnivox } from './features/landing/chat-omnivox';
 
 export const routes: Routes = [
   {
@@ -16,7 +17,9 @@ export const routes: Routes = [
     pathMatch: 'full',
     loadComponent: () => import('./features/landing/landing').then((m) => m.LandingComponent),
     title: 'PreciosIQ — Inteligencia de precios para tu negocio',
-    canActivate: [guestGuard],
+    // BP-395 (4-dic-2026): Preciosa, el chat de venta, solo acá: se monta al entrar y se saca al salir (chat-omnivox.ts).
+    canActivate: [guestGuard, abrirChatOmnivox],
+    canDeactivate: [cerrarChatOmnivox],
   },
   {
     path: 'login',

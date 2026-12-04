@@ -74,6 +74,8 @@ export interface SubscriptionStatusResponse {
   hasTareasSucursales?: boolean;
   /** BP-352 -- alertas de precio sobre los productos testigo (desde Pyme). */
   hasAlertas?: boolean;
+  /** BP-395 -- el asistente dentro del panel (Avanzado y Cadena, con la prueba). Un backend viejo no lo manda: no se monta. */
+  hasAsistente?: boolean;
 }
 
 // BP-196 (22-oct-2026) -- espejo de EstadoCobroDto / CobroPendienteDto (Services/Cobro/CobroService.cs).
