@@ -76,6 +76,14 @@ const CLAVE_TAMANO = 'preciosiq.carteles.tamano';
           Esta carga no tiene precios para cartelear: no cambió ningún precio, o se deshizo.
         </p>
       }
+      <!-- 4-dic-2026 -- "PRECIO SIN IMPUESTOS NACIONALES" con el 21 % supuesto: si el producto va al 10,5 % sale mal. -->
+      @if (sinAlicuota() > 0) {
+        <p class="aviso no-imprimir">
+          {{ sinAlicuota() }} {{ sinAlicuota() === 1 ? 'cartel calcula' : 'carteles calculan' }} el precio sin impuestos
+          nacionales con un IVA del 21 %, porque no tenemos su alícuota. Si alguno va al 10,5 % (frutas, verduras, carne, pan,
+          entre otros), sumá la columna de IVA en la <a routerLink="/precios/carga-masiva">carga masiva</a> y volvé a armarlos.
+        </p>
+      }
       @if (d.noEstan.length > 0) {
         <p class="aviso no-imprimir">
           {{ d.noEstan.length }} {{ d.noEstan.length === 1 ? 'código no tiene' : 'códigos no tienen' }} precio en {{ d.sucursal.nombre }}:
@@ -198,6 +206,10 @@ export class CartelesGondolaComponent implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly datos = signal<CartelesResponse | null>(null);
+  /** Carteles cuyo IVA no sale de la ficha (21 % supuesto). Un backend viejo no manda ivaDeLaFicha: no se avisa. */
+  protected readonly sinAlicuota = computed(
+    () => this.datos()?.items.filter((c) => c.ivaDeLaFicha === false && c.precioSinImpuestos != null).length ?? 0,
+  );
   /** Vino de "Carteles de góndola" (una lista de códigos): el enlace de volver lleva ahí, no a Importaciones. */
   protected readonly deUnaSeleccion = signal(false);
   protected readonly tamano = signal<TamanoDeCartel>(leerTamano());

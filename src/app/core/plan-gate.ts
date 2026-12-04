@@ -7,7 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 // cargar X" cuando en realidad es "esto no esta en tu plan".
 export function planGateErrorMessage(err: unknown): string | null {
   if (err instanceof HttpErrorResponse && err.status === 402) {
-    return `${err.error?.error ?? 'Esta funcion no esta incluida en tu plan actual.'} Mirá /plan para hacer el upgrade.`;
+    return `${err.error?.error ?? 'Esta función no está incluida en tu plan actual.'} Se cambia en Mi plan.`;
   }
   return null;
 }

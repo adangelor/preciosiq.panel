@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { CsvImportService } from '../../core/csv-import';
-import { CsvImportBatch, CsvImportGroup, RevisionAplicada, RevisionProductos } from '../../core/csv-import.models';
+import { CsvImportBatch, CsvImportGroup, DeshacerVistaPrevia, RevisionAplicada, RevisionProductos } from '../../core/csv-import.models';
 import { BusinessContextService } from '../../core/business-context';
 import { PromosParaConfirmarComponent } from '../../shared/promos-para-confirmar/promos-para-confirmar';
 
@@ -324,14 +324,44 @@ export class CsvImportHistoryComponent implements OnInit {
     const businessAccountId = this.businessAccountId;
     if (!businessAccountId || batch.revertedAt || this.undoingId()) return;
 
-    const confirmed = confirm(
-      `¿Deshacer esta importación (${batch.totalRows} filas, ${batch.branchName})? ` +
-        `Se les va a restaurar el precio anterior a los productos actualizados, y se van a borrar ` +
-        `los productos que esta importación creó de cero. Esto no se puede deshacer.`,
-    );
-    if (!confirmed) return;
-
+    // 4-dic-2026 -- primero lo que haria (sobre todo, lo que cambio DESPUES de esta carga y deshacer pisa).
     this.undoingId.set(String(batch.id));
+    this.csvImportService
+      .vistaPreviaDeshacerLote(batch.id, businessAccountId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((v) => {
+        const pregunta = `¿Deshacer esta importación (${batch.totalRows} filas, ${batch.branchName})?`;
+        if (!confirm(this.textoDeshacer(pregunta, v))) {
+          this.undoingId.set(null);
+          return;
+        }
+        this.deshacerLote(batch, businessAccountId);
+      });
+  }
+
+  /** El texto de la confirmacion. Sin vista previa (backend viejo o error), el de siempre. */
+  private textoDeshacer(pregunta: string, v: DeshacerVistaPrevia | null): string {
+    if (!v) {
+      return (
+        `${pregunta} Se les va a restaurar el precio anterior a los productos actualizados, y se van a borrar ` +
+        `los productos que la carga creó de cero. Esto no se puede deshacer.`
+      );
+    }
+    const n = (k: number, uno: string, varios: string) => `${k.toLocaleString('es-AR')} ${k === 1 ? uno : varios}`;
+    let t = `${pregunta}\n\n• ${n(v.aVolver, 'producto vuelve', 'productos vuelven')} al precio que tenían antes de esta carga.\n`;
+    if (v.altas > 0) t += `• Se borran ${n(v.altas, 'producto', 'productos')} que la carga dio de alta.\n`;
+    if (v.cambiaronDespues > 0) {
+      t +=
+        `\nOjo: ${n(v.cambiaronDespues, 'producto cambió', 'productos cambiaron')} después de esta carga ` +
+        `(por otra carga, Formación de precios o Cargar precio). Deshacer ${v.cambiaronDespues === 1 ? 'lo vuelve' : 'los vuelve'} ` +
+        `al precio de antes de esta carga y se pierde ese cambio.` +
+        (v.ejemplos.length ? ` Por ejemplo: ${v.ejemplos.map((e) => e.trim().replace(/\.+$/, '')).join(', ')}.` : '') +
+        `\n`;
+    }
+    return t + `\nEsto no se puede deshacer.`;
+  }
+
+  private deshacerLote(batch: CsvImportBatch, businessAccountId: number): void {
     this.catalogo.set(null);
     this.errorMessage.set(null);
     this.undoMessage.set(null);
@@ -366,14 +396,21 @@ export class CsvImportHistoryComponent implements OnInit {
     if (!businessAccountId || g.revertedAt || this.undoingId()) return;
 
     const vigentes = g.lotes.filter((l) => !l.revertedAt).map((l) => l.branchName);
-    const confirmed = confirm(
-      `¿Deshacer esta carga (${g.totalRows} filas) en ${vigentes.join(', ')}? ` +
-        `En cada una se les va a restaurar el precio anterior a los productos actualizados, y se van a borrar ` +
-        `los productos que la carga creó de cero. Esto no se puede deshacer.`,
-    );
-    if (!confirmed) return;
-
     this.undoingId.set(`g${g.id}`);
+    this.csvImportService
+      .vistaPreviaDeshacerGrupo(g.id, businessAccountId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((v) => {
+        const pregunta = `¿Deshacer esta carga (${g.totalRows} filas) en ${vigentes.join(', ')}?`;
+        if (!confirm(this.textoDeshacer(pregunta, v))) {
+          this.undoingId.set(null);
+          return;
+        }
+        this.deshacerGrupo(g, businessAccountId);
+      });
+  }
+
+  private deshacerGrupo(g: CsvImportGroup, businessAccountId: number): void {
     this.catalogo.set(null);
     this.errorMessage.set(null);
     this.undoMessage.set(null);

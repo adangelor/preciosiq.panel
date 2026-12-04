@@ -458,6 +458,14 @@ export interface CatalogoCompletoGrupoResult {
   porSucursal: CatalogoCompletoSucursal[];
 }
 
+// 4-dic-2026 -- GET /batches/{id}/undo-preview y /groups/{id}/undo-preview: lo que haria deshacer, para la confirmacion.
+export interface DeshacerVistaPrevia {
+  aVolver: number; // productos que vuelven al precio de antes de la carga
+  altas: number; // productos que la carga creo y se borran
+  cambiaronDespues: number; // productos que despues cambio otra carga o alguien a mano: deshacer los pisa
+  ejemplos: string[]; // hasta 5 nombres de esos
+}
+
 export interface UndoCsvImportBatchResult {
   restoredCount: number;
   deletedCount: number;

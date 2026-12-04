@@ -25,8 +25,8 @@
           <mat-form-field appearance="outline" class="invite-form__role">
             <mat-label>Rol</mat-label>
             <mat-select [ngModel]="inviteRole()" (ngModelChange)="inviteRole.set($event)" name="inviteRole">
-              <mat-option value="Manager">Manager</mat-option>
-              <mat-option value="Owner">Owner</mat-option>
+              <mat-option value="Manager">Gerente</mat-option>
+              <mat-option value="Owner">Dueño</mat-option>
               @if (puedeEncargado()) {
                 <mat-option value="Encargado">Encargado de sucursal</mat-option>
               }
@@ -60,9 +60,9 @@
         }
 
         <p class="hint hint--small">
-          Owner puede invitar/quitar gente, cambiarles el rol y administrar la cuenta. Manager puede ver todo pero no gestionar usuarios.
+          Dueño puede invitar y quitar gente, cambiarles el rol y administrar la cuenta. Gerente puede ver todo pero no gestionar usuarios.
           @if (puedeEncargado()) {
-            Encargado de sucursal ve solo las tareas de sus sucursales y las responde con fotos desde el teléfono.
+            Encargado de sucursal ve las tareas de sus sucursales, que responde con fotos desde el teléfono, y sus alertas de precio si el plan las trae.
           }
         </p>
       </section>
@@ -103,15 +103,15 @@
                         [attr.aria-label]="'Rol de ' + memberDisplayName(member)"
                         (selectionChange)="changeRole(member, $event)"
                       >
-                        <mat-option value="Manager">Manager</mat-option>
-                        <mat-option value="Owner">Owner</mat-option>
+                        <mat-option value="Manager">Gerente</mat-option>
+                        <mat-option value="Owner">Dueño</mat-option>
                         @if (puedeEncargado() || member.role === 'Encargado') {
                           <mat-option value="Encargado">Encargado de sucursal</mat-option>
                         }
                       </mat-select>
                     </mat-form-field>
                   } @else {
-                    <mat-chip [class.role-chip--owner]="member.role === 'Owner'" class="role-chip">{{ member.role }}</mat-chip>
+                    <mat-chip [class.role-chip--owner]="member.role === 'Owner'" class="role-chip">{{ nombreRol(member.role) }}</mat-chip>
                   }
                   <!-- BP-226: las sucursales del encargado. -->
                   @if (member.role === 'Encargado') {
@@ -185,7 +185,7 @@
               <tr [class.invitation-row--expired]="invitation.expired">
                 <td>{{ invitation.email }}</td>
                 <td>
-                  <mat-chip class="role-chip">{{ invitation.role === 'Encargado' ? 'Encargado de sucursal' : invitation.role }}</mat-chip>
+                  <mat-chip class="role-chip">{{ nombreRol(invitation.role) }}</mat-chip>
                   @if (invitation.sucursales?.length) { <div class="sucursales-de">{{ nombresSucursales(invitation.sucursales) }}</div> }
                 </td>
                 <td>

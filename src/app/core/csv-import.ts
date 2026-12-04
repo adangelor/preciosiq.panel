@@ -18,6 +18,7 @@ import {
   CsvPreviewResponse,
   SaveCsvMappingRequest,
   UndoCsvImportBatchResult,
+  DeshacerVistaPrevia,
   UndoCsvImportGroupResult,
   RevisionAplicada,
   RevisionProductos,
@@ -204,6 +205,19 @@ export class CsvImportService {
 
   confirmarPromos(batchId: number, businessAccountId: number, promos: PromoConfirmada[]): Observable<ConfirmarPromosResponse> {
     return this.http.post<ConfirmarPromosResponse>(`${this.baseUrl}/batches/${batchId}/promos`, { businessAccountId, promos });
+  }
+
+  // 4-dic-2026 -- antes de deshacer: cuantos vuelven, cuantas altas se borran y cuantos cambiaron despues (solo lee).
+  vistaPreviaDeshacerLote(batchId: number, businessAccountId: number): Observable<DeshacerVistaPrevia> {
+    return this.http.get<DeshacerVistaPrevia>(`${this.baseUrl}/batches/${batchId}/undo-preview`, {
+      params: { businessAccountId: String(businessAccountId) },
+    });
+  }
+
+  vistaPreviaDeshacerGrupo(groupId: number, businessAccountId: number): Observable<DeshacerVistaPrevia> {
+    return this.http.get<DeshacerVistaPrevia>(`${this.baseUrl}/groups/${groupId}/undo-preview`, {
+      params: { businessAccountId: String(businessAccountId) },
+    });
   }
 
   undoBatch(batchId: number, businessAccountId: number): Observable<UndoCsvImportBatchResult> {

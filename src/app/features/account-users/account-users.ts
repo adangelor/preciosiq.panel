@@ -290,4 +290,9 @@ export class AccountUsersComponent implements OnInit {
       },
     });
   }
+
+  // 4-dic-2026 (KB del asistente, punto 9) -- los roles en castellano. El valor que se guarda sigue siendo Owner/Manager.
+  protected nombreRol(role: string): string {
+    return role === 'Owner' ? 'Dueño' : role === 'Manager' ? 'Gerente' : role === 'Encargado' ? 'Encargado de sucursal' : role;
+  }
 }

@@ -416,6 +416,25 @@
               El proveedor sale de la columna de Proveedor de arriba. La planilla no cambia la descripción de una ficha que ya
               existe; un dato que no se entiende no frena la fila y te lo mostramos al final.
             </p>
+          } @else {
+            <!-- 4-dic-2026 -- el IVA de cada producto, para el "PRECIO SIN IMPUESTOS NACIONALES" de los carteles. -->
+            <h4 class="mapping-section">
+              <i class="fa-solid fa-percent" aria-hidden="true"></i> IVA de cada producto (opcional)
+            </h4>
+            <div class="signup__row">
+              <label>
+                Columna de IVA
+                <select formControlName="ivaColumn">
+                  <option value="">(ninguna)</option>
+                  @for (h of p.headers; track h) { <option [value]="h">{{ h }}</option> }
+                </select>
+              </label>
+            </div>
+            <p class="hint">
+              Los carteles de góndola muestran el precio sin impuestos nacionales. Sin esta columna se calcula con un IVA del
+              21 %, y lo que va al 10,5 % (frutas, verduras, carne, pan, entre otros) sale mal. Va como "21", "10,5" o "21%";
+              un valor que no se entiende no frena la fila y te lo mostramos al final.
+            </p>
           }
 
           <!-- 10-oct-2026 -- catalogo completo (ver catalogo() en el .ts). -->
@@ -544,8 +563,12 @@
         @if ((r.articulosCreados ?? 0) + (r.articulosActualizados ?? 0) > 0) {
           <br />
           <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>
-          Fichas de artículo: {{ r.articulosCreados ?? 0 }} nuevas, {{ r.articulosActualizados ?? 0 }} completadas.
-          <a routerLink="/gestion/articulos">Ver artículos →</a>
+          @if (conArticulos()) {
+            Fichas de artículo: {{ r.articulosCreados ?? 0 }} nuevas, {{ r.articulosActualizados ?? 0 }} completadas.
+            <a routerLink="/gestion/articulos">Ver artículos →</a>
+          } @else {
+            IVA guardado en {{ (r.articulosCreados ?? 0) + (r.articulosActualizados ?? 0) }} productos: los carteles ya lo usan.
+          }
         }
       </p>
       <!-- BP-132 -- carga a varias sucursales: lo de cada una. -->
@@ -877,8 +900,8 @@
 
       <!-- BP-178 -- datos de la ficha de artículo que no se entendieron (el precio se cargó igual). -->
       @if (r.articulosAvisos?.length) {
-        <h3>Fichas de artículo con aviso ({{ r.articulosAvisos!.length }})</h3>
-        <p class="hint">El precio de estas filas se cargó igual; en la ficha quedó lo que tenía en ese dato.</p>
+        <h3>{{ conArticulos() ? 'Fichas de artículo' : 'IVA' }} con aviso ({{ r.articulosAvisos!.length }})</h3>
+        <p class="hint">El precio de estas filas se cargó igual; quedó el dato que tenía antes.</p>
         <table class="preview-table">
           <thead><tr><th>Fila</th><th>Aviso</th></tr></thead>
           <tbody>

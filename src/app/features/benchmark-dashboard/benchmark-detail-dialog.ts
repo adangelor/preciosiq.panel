@@ -1,4 +1,5 @@
 import { Component, Signal, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { BenchmarkCategoryResult } from '../../core/business-benchmark.models';
 import { BenchmarkTrendPoint, CategoryProductDetailItem } from '../../core/benchmark-trend.models';
@@ -41,6 +42,8 @@ export interface BenchmarkDetailDialogData {
   products: Signal<CategoryProductDetailItem[] | null>;
   pagedProducts: Signal<ProductDetailRow[]>;
   loadingDetail: Signal<boolean>;
+  /** 4-dic-2026 -- el aviso de plan si el detalle no esta en el plan (Gratis, Inicial): reemplaza "No tenés productos". */
+  planGate: Signal<string | null>;
   productPage: Signal<number>;
   productTotalPages: Signal<number>;
   sortColumn: Signal<ProductSortColumn | 'default'>;
@@ -56,7 +59,7 @@ export interface BenchmarkDetailDialogData {
 @Component({
   selector: 'app-benchmark-detail-dialog',
   standalone: true,
-  imports: [BenchmarkTrendChartComponent, BrandLabelPipe],
+  imports: [BenchmarkTrendChartComponent, BrandLabelPipe, RouterLink],
   templateUrl: './benchmark-detail-dialog.html',
   styleUrl: './benchmark-detail-dialog.scss',
 })

@@ -49,14 +49,14 @@
         lo del plan de prueba.
       -->
       <div class="trial-banner">
-        <i class="fa-solid fa-gift" aria-hidden="true"></i> Estás probando el plan <strong>{{ s.trialTier }}</strong> gratis hasta el
+        <i class="fa-solid fa-gift" aria-hidden="true"></i> Estás probando el plan <strong>{{ nombrePlan(s.trialTier) }}</strong> gratis hasta el
         {{ s.trialExpiresAt | date: 'dd/MM/yyyy' }}. Mientras dure, tenés desbloqueado todo lo de ese plan.
-        Tu plan contratado (el que se cobra) sigue siendo <strong>{{ s.tier }}</strong>.
+        Tu plan contratado (el que se cobra) sigue siendo <strong>{{ nombrePlan(s.tier) }}</strong>.
       </div>
     }
     <div class="current-plan">
       <span class="badge" [class.badge--free]="s.tier === 'free'" [class.badge--paid]="s.tier !== 'free'">
-        Plan contratado: {{ s.tier }}
+        Plan contratado: {{ nombrePlan(s.tier) }}
       </span>
       <span class="current-plan__detail">
         {{ s.currentProductCount }} / {{ s.maxProducts === null ? '∞' : s.maxProducts }} productos cargados
@@ -83,7 +83,7 @@
         @if (c.cobroPendiente; as p) {
           <div class="cobro-caja" [class.cobro-caja--alerta]="!!c.enGraciaHasta || !!c.ultimoRechazo">
             <div>
-              <strong>Tenés un pago pendiente:</strong> {{ nombreTipo(p.tipo) }} ({{ p.tier }} {{ nombreCiclo(p.ciclo) }})
+              <strong>Tenés un pago pendiente:</strong> {{ nombreTipo(p.tipo) }} ({{ nombrePlan(p.tier) }} {{ nombreCiclo(p.ciclo) }})
               por <strong>{{ pesos(p.monto) }}</strong>.
               @if (p.periodoDesde && p.tipo === 'renovacion') {
                 Período del {{ p.periodoDesde | date: 'dd/MM/yyyy' }} al {{ p.periodoHasta | date: 'dd/MM/yyyy' }}.
@@ -114,7 +114,7 @@
             @if (c.tierProximoPeriodo === 'free') {
               Desde el {{ c.proximoPlanRigeDesde | date: 'dd/MM/yyyy' }} la cuenta pasa al plan Gratis.
             } @else {
-              Desde el {{ c.proximoPlanRigeDesde | date: 'dd/MM/yyyy' }} pasás a {{ c.tierProximoPeriodo ?? s.tier }}
+              Desde el {{ c.proximoPlanRigeDesde | date: 'dd/MM/yyyy' }} pasás a {{ nombrePlan(c.tierProximoPeriodo ?? s.tier) }}
               {{ nombreCiclo(c.cicloProximoPeriodo ?? s.billingCycle) }}.
             }
             <button type="button" class="link-button" [disabled]="accionEnCurso() === 'quedarme'" (click)="quedarme()">
@@ -174,11 +174,23 @@
               <li [class.feature--off]="!plan.hasPriceHistory">Historial de precios</li>
               <li [class.feature--off]="!plan.hasFullDashboard">Dashboard completo de benchmarking</li>
               <li [class.feature--off]="!plan.hasAdvisorReport">Informe del Asesor de Precios</li>
+              <!-- 4-dic-2026 -- lo que separa a Pyme, Avanzado y Cadena y no figuraba. Opcionales: un backend viejo no los manda. -->
+              @if (plan.hasOfertasCerca !== undefined) {
+                <li [class.feature--off]="!plan.hasOfertasCerca">Ofertas de la competencia cerca</li>
+                <li [class.feature--off]="!plan.hasAlertas">Alertas de precio de tus productos testigo</li>
+              }
               <li [class.feature--off]="!plan.hasMarginAnalysis">Análisis de margen (tus costos)</li>
               <li [class.feature--off]="!plan.hasTiendaAsistente">Asistente con IA en tu tienda</li>
               <!-- 24-oct-2026: la gestión (artículos, stock, compras) se esconde hasta tener 20-30 clientes. -->
               <li [class.feature--off]="!plan.hasFormacionPrecios">Formación de precios (costo y margen contra la competencia)</li>
+              <li [class.feature--off]="!plan.hasFormacionPrecios">Familias de precio</li>
+              @if (plan.hasMayoristasCerca !== undefined) {
+                <li [class.feature--off]="!plan.hasMayoristasCerca">Mayoristas cerca más baratos que tu proveedor</li>
+              }
               <li [class.feature--off]="!plan.hasProfitAnalysis">Análisis de ganancia (tus ventas)</li>
+              @if (plan.hasTareasSucursales !== undefined) {
+                <li [class.feature--off]="!plan.hasTareasSucursales">Tareas con foto a tus sucursales</li>
+              }
             </ul>
             @if (plan.tier === s.tier) {
               <button type="button" disabled>Plan actual</button>

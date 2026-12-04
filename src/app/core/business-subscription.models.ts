@@ -29,6 +29,11 @@ export interface PlanCatalogItem {
   hasTiendaOnline?: boolean;
   hasCajaInvoicing?: boolean;
   hasTiendaAsistente?: boolean;
+  // 4-dic-2026 -- alertas, ofertas cerca, mayoristas y tareas en las tarjetas. Opcionales: un backend viejo no los manda.
+  hasAlertas?: boolean;
+  hasOfertasCerca?: boolean;
+  hasMayoristasCerca?: boolean;
+  hasTareasSucursales?: boolean;
 }
 
 export interface SubscriptionStatusResponse {

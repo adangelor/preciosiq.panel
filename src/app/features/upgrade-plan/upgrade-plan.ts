@@ -207,6 +207,12 @@ export class UpgradePlanComponent implements OnInit {
     this.infoMessage.set(null);
   }
 
+  // 4-dic-2026 (KB del asistente, punto 5) -- el nombre del plan, no su codigo ("free", "cadena").
+  protected nombrePlan(tier: string | null | undefined): string {
+    const nombres: Record<string, string> = { free: 'Gratis', inicial: 'Inicial', pyme: 'Pyme', avanzado: 'Avanzado', cadena: 'Cadena' };
+    return tier ? (nombres[tier.toLowerCase()] ?? tier) : '';
+  }
+
   protected nombreCiclo(c: string | null | undefined): string {
     return c === 'annual' ? 'anual' : 'mensual';
   }

@@ -97,6 +97,7 @@ export class BenchmarkDashboardComponent implements OnInit {
   protected readonly trendPoints = signal<BenchmarkTrendPoint[] | null>(null);
   protected readonly products = signal<CategoryProductDetailItem[] | null>(null);
   protected readonly loadingDetail = signal(false);
+  protected readonly detailPlanGate = signal<string | null>(null);   // 4-dic-2026 -- ver BenchmarkDetailDialogData.planGate
 
   // ==========================================================================
   // v3.1 -- navegacion jerarquica.
@@ -349,6 +350,8 @@ export class BenchmarkDashboardComponent implements OnInit {
   protected readonly allProducts = signal<CategoryProductDetailItem[] | null>(null);
   protected readonly loadingAllProducts = signal(false);
   protected readonly allProductsError = signal<string | null>(null);
+  /** 4-dic-2026 -- el ultimo Excel salio sin las hojas de productos porque el plan no las trae. */
+  protected readonly excelAviso = signal<string | null>(null);
 
   protected readonly flatSearch = signal('');
   protected readonly flatPageSize = 20;
@@ -622,15 +625,22 @@ export class BenchmarkDashboardComponent implements OnInit {
 
   // E8.3 -- resumen agregado. v3: SOLO sobre filas hoja (las totales duplicarian
   // cada categoria en el promedio).
+  // 4-dic-2026 (KB del asistente, punto 6) -- la diferencia promedio, igual que el resumen del Asesor
+  // (AdvisorDigestService, DeltaPromedioPonderadoPct): ponderada por productos comparados, sobre las subcategorias
+  // con al menos uno. Antes promediaba subcategorias por igual (una de 2 productos pesaba como una de 200) y el mismo
+  // dia el tablero y el Asesor daban numeros distintos. Mas caras / mas baratas, con el mismo criterio.
   protected readonly summary = computed(() => {
-    const cats = this.leafRows().filter((c) => c.sufficientCoverage && c.deltaVsCompetitorsPct !== null);
-    if (cats.length === 0) return null;
+    const hojas = this.leafRows();
+    const conDatos = hojas.filter((c) => c.sufficientCoverage && c.deltaVsCompetitorsPct !== null).length;
+    const comparadas = hojas.filter((c) => c.matchedProductCount > 0 && c.deltaVsCompetitorsPct !== null);
+    const productos = comparadas.reduce((sum, c) => sum + c.matchedProductCount, 0);
+    if (conDatos === 0 || productos === 0) return null;
 
-    const avgDelta = cats.reduce((sum, c) => sum + (c.deltaVsCompetitorsPct ?? 0), 0) / cats.length;
-    const above = cats.filter((c) => (c.deltaVsCompetitorsPct ?? 0) > 0).length;
-    const below = cats.filter((c) => (c.deltaVsCompetitorsPct ?? 0) < 0).length;
+    const avgDelta = comparadas.reduce((sum, c) => sum + (c.deltaVsCompetitorsPct ?? 0) * c.matchedProductCount, 0) / productos;
+    const above = comparadas.filter((c) => (c.deltaVsCompetitorsPct ?? 0) > 0).length;
+    const below = comparadas.filter((c) => (c.deltaVsCompetitorsPct ?? 0) < 0).length;
 
-    return { categoriesWithData: cats.length, avgDeltaPct: avgDelta * 100, above, below };
+    return { categoriesWithData: conDatos, avgDeltaPct: Math.round(avgDelta * 1000) / 10, above, below };
   });
 
   // ==========================================================================
@@ -686,6 +696,7 @@ export class BenchmarkDashboardComponent implements OnInit {
       // Hoja "Productos" -- catalogo completo. Si todavia no se cargo (el usuario no
       // paso por la vista por productos), se pide aca mismo; si el plan lo gatea, el
       // Excel sale sin esta hoja y se explica en pantalla.
+      this.excelAviso.set(null);
       let productos = this.allProducts();
       if (productos === null) {
         try {
@@ -698,6 +709,7 @@ export class BenchmarkDashboardComponent implements OnInit {
         } catch (err) {
           const gateMessage = planGateErrorMessage(err);
           this.allProductsError.set(gateMessage ?? 'No pudimos armar la hoja de productos del Excel.');
+          if (gateMessage) this.excelAviso.set(`El Excel salió con las categorías, sin las hojas de productos: ${gateMessage}`);
           productos = null;
         }
       }
@@ -869,6 +881,7 @@ export class BenchmarkDashboardComponent implements OnInit {
 
     this.selectedCategory.set(category);
     this.loadingDetail.set(true);
+    this.detailPlanGate.set(null);
     this.trendPoints.set(null);
     this.products.set(null);
     this.productPage.set(1);
@@ -893,7 +906,7 @@ export class BenchmarkDashboardComponent implements OnInit {
         error: (err) => {
           this.trendPoints.set([]);
           const gateMessage = planGateErrorMessage(err);
-          if (gateMessage) this.errorMessage.set(gateMessage);
+          if (gateMessage) this.detailPlanGate.set(gateMessage);
         },
       });
 
@@ -908,7 +921,7 @@ export class BenchmarkDashboardComponent implements OnInit {
           this.loadingDetail.set(false);
           this.products.set([]);
           const gateMessage = planGateErrorMessage(err);
-          if (gateMessage) this.errorMessage.set(gateMessage);
+          if (gateMessage) this.detailPlanGate.set(gateMessage);
         },
       });
 
@@ -926,6 +939,7 @@ export class BenchmarkDashboardComponent implements OnInit {
           products: this.products,
           pagedProducts: this.pagedProducts,
           loadingDetail: this.loadingDetail,
+          planGate: this.detailPlanGate,
           productPage: this.productPage,
           productTotalPages: this.productTotalPages,
           sortColumn: this.sortColumn,

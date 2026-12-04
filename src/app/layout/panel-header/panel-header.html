@@ -129,6 +129,20 @@
               @if (faltaFormacion()) { <span class="shell__plan-tag" title="Desde el plan Avanzado">Avanzado</span> }</span>
           </a>
         </li>
+        <!-- 4-dic-2026 (KB del asistente, punto 8) -- mayoristas cerca: antes solo desde el Dashboard y Alertas. Mismo plan
+             que la formación (MayoristasCerca y FormacionPrecios van juntos en Avanzado y Cadena). -->
+        <li>
+          <a
+            class="shell__link"
+            routerLink="/precios/mayoristas"
+            routerLinkActive="shell__link--active"
+            [attr.title]="iconsOnly() ? 'Mayoristas cerca' : null"
+          >
+            <mat-icon>warehouse</mat-icon>
+            <span class="shell__link-text">Mayoristas cerca
+              @if (faltaFormacion()) { <span class="shell__plan-tag" title="Desde el plan Avanzado">Avanzado</span> }</span>
+          </a>
+        </li>
         <li>
           <a
             class="shell__link"
