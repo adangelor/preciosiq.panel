@@ -62,6 +62,9 @@ export class TiendaCuentaComponent implements OnInit {
     return t ? this.service.urlPublica(t.slug) : null;
   });
   protected readonly urlPrevia = computed(() => this.service.urlPublica(this.slug() || '…'));
+  /** BP-394 -- la direccion corta (<slug>.misuper.app); null hasta que el server la habilite. */
+  protected readonly subdominioUrl = computed(() => this.datos()?.subdominioUrl ?? null);
+  protected readonly marcaBlanca = computed(() => this.datos()?.marcaBlanca === true);
   protected readonly faltaWhatsApp = computed(() => !!this.tienda() && !this.tienda()!.whatsApp);
 
   /** BP-167 -- las sucursales que estan en la tienda (o, sin tienda todavia, las que van a entrar solas). */

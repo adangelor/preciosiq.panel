@@ -62,6 +62,13 @@ export interface TiendaDeCuenta {
   /** La sucursal en la que abre la tienda (null = ninguna habilitada). */
   sucursalPorDefecto: string | null;
   sucursales: SucursalDeTienda[];
+  /**
+   * BP-394 -- https://<slug>.misuper.app, solo con la tienda creada, el plan con subdominio y el interruptor del server
+   * prendido (Misuper:Subdominios). null/undefined = no se muestra.
+   */
+  subdominioUrl?: string | null;
+  /** BP-394 -- el plan saca la marca misuper.app del pie de la tienda (desde Pyme). */
+  marcaBlanca?: boolean;
 }
 
 /**

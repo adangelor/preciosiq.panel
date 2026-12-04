@@ -40,6 +40,11 @@
     @if (tienda(); as t) {
       <dl class="resumen">
         <div><dt>Dirección</dt><dd><a [href]="urlPublica()" target="_blank" rel="noopener">{{ urlPublica() }}</a></dd></div>
+        <!-- BP-394: la direccion corta, cuando el server la habilita (Misuper:Subdominios). -->
+        @if (subdominioUrl(); as s) {
+          <div><dt>También en</dt><dd><a [href]="s" target="_blank" rel="noopener">{{ s }}</a></dd></div>
+        }
+        <div><dt>Marca misuper.app</dt><dd>{{ marcaBlanca() ? 'No se muestra (tu plan incluye marca blanca)' : 'Se muestra al pie' }}</dd></div>
         <div><dt>Nombre</dt><dd>{{ t.nombreVisible }}</dd></div>
         <div><dt>WhatsApp</dt><dd>{{ t.whatsApp ?? '—' }}</dd></div>
         <div><dt>Alias</dt><dd>{{ t.alias ?? '—' }}</dd></div>

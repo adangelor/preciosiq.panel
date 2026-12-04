@@ -117,4 +117,20 @@ describe('MiTiendaComponent (BP-167)', () => {
     expect(el.querySelector('.links-viejos')).toBeNull();
     http.match(() => true);
   });
+
+  // BP-394 (4-dic-2026) -- subdominio y marca blanca.
+  it('sin subdominio habilitado: solo la dirección de siempre, y la marca se muestra al pie', () => {
+    montar(cuentaAiello());
+    expect(el.textContent).not.toContain('También en');
+    expect(el.textContent).toContain('Se muestra al pie');
+    http.match(() => true);
+  });
+
+  it('con subdominio y marca blanca: la dirección corta con su link y "No se muestra"', () => {
+    montar({ ...cuentaAiello(), subdominioUrl: 'https://aiello-supermercados.misuper.app', marcaBlanca: true });
+    expect(el.textContent).toContain('También en');
+    expect(el.querySelector('a[href="https://aiello-supermercados.misuper.app"]')).not.toBeNull();
+    expect(el.textContent).toContain('tu plan incluye marca blanca');
+    http.match(() => true);
+  });
 });
