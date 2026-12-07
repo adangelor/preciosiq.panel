@@ -9,6 +9,7 @@ import {
   ProductSearchResult,
   UpsertBusinessPriceRequest,
 } from './business-price.models';
+import { opcionesDeOrigen } from './origen';
 
 // Cliente de BusinessPriceEndpoints.cs (E4).
 @Injectable({ providedIn: 'root' })
@@ -16,8 +17,9 @@ export class BusinessPriceService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}business/prices`;
 
-  upsert(request: UpsertBusinessPriceRequest): Observable<BusinessPriceResponse> {
-    return this.http.put<BusinessPriceResponse>(this.baseUrl, request);
+  /** `desdeElAsistente`: lo confirmó en una tarjeta del asistente (BP-395 bloque 4); queda marcado en la actividad. */
+  upsert(request: UpsertBusinessPriceRequest, desdeElAsistente = false): Observable<BusinessPriceResponse> {
+    return this.http.put<BusinessPriceResponse>(this.baseUrl, request, opcionesDeOrigen(desdeElAsistente));
   }
 
   searchProduct(query: string): Observable<ProductSearchResult[]> {

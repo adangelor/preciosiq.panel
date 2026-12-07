@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { opcionesDeOrigen } from './origen';
 import {
   AdvisorReportResponse,
   KeyProductSearchItem,
@@ -73,8 +74,9 @@ export class AdvisorService {
     return this.http.get<PreferenciasDelAsesor>(`${this.baseUrl}/preferencias`, { params: { businessAccountId } });
   }
 
-  pedir(businessAccountId: number, texto: string): Observable<PreferenciasDelAsesor> {
-    return this.http.post<PreferenciasDelAsesor>(`${this.baseUrl}/preferencias`, { businessAccountId, texto });
+  pedir(businessAccountId: number, texto: string, desdeElAsistente = false): Observable<PreferenciasDelAsesor> {
+    return this.http.post<PreferenciasDelAsesor>(`${this.baseUrl}/preferencias`, { businessAccountId, texto },
+      opcionesDeOrigen(desdeElAsistente));
   }
 
   sacarPedido(businessAccountId: number, id: number): Observable<void> {
@@ -111,13 +113,16 @@ export class AdvisorService {
     businessAccountId: number,
     eans: string[],
     origen: 'sugerido' | 'manual',
+    desdeElAsistente = false,
   ): Observable<KeyProductsChangeResponse> {
-    return this.http.post<KeyProductsChangeResponse>(`${this.baseUrl}/key-products`, { businessAccountId, eans, origen });
+    return this.http.post<KeyProductsChangeResponse>(`${this.baseUrl}/key-products`, { businessAccountId, eans, origen },
+      opcionesDeOrigen(desdeElAsistente));
   }
 
-  removeKeyProduct(businessAccountId: number, ean: string): Observable<KeyProductsChangeResponse> {
+  removeKeyProduct(businessAccountId: number, ean: string, desdeElAsistente = false): Observable<KeyProductsChangeResponse> {
     return this.http.delete<KeyProductsChangeResponse>(`${this.baseUrl}/key-products`, {
       params: { businessAccountId, ean },
+      ...opcionesDeOrigen(desdeElAsistente),
     });
   }
 }

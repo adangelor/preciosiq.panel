@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AccionesDelAsistenteService } from './acciones-asistente';
 
 // BP-395 (4-dic-2026) -- EL ASISTENTE DENTRO DEL PANEL DE PRECIOSIQ: la burbuja de Omnivox con la identidad del usuario.
 // Copia de distribucioniq.panel core/asistente-omnivox.ts (BP-367), con el pase de PreciosIQ (POST business/asistente/pase).
@@ -59,6 +60,8 @@ export function leerPase(r: { pase?: unknown; vence?: unknown } | null | undefin
 export class AsistenteOmnivoxService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiBaseUrl}business/asistente/pase`;
+  /** BP-395 bloque 4: las acciones que propone el asistente (tarjetas del panel). */
+  private readonly acciones = inject(AccionesDelAsistenteService);
 
   private cuenta: number | null = null;
   private guardado: PaseGuardado | null = null;
@@ -84,6 +87,8 @@ export class AsistenteOmnivoxService {
     if (!w?.identify) return;   // un widget viejo sin identidad: mejor nada que un asistente que no sabe quién es
     w.teardown();               // por si quedó montado el chat de la landing (Preciosa)
     w.identify(() => this.pase());
+    // BP-395 bloque 4: antes de init, para no perder una propuesta que el widget avise al reabrir una conversación.
+    this.acciones.escuchar(businessAccountId);
     await w.init({ channelId: canal, apiBaseUrl: API, position: 'bottom-right' });
     if (this.cuenta !== businessAccountId) this.sacar();
   }
@@ -94,6 +99,7 @@ export class AsistenteOmnivoxService {
     this.cuenta = null;
     this.guardado = null;
     this.pidiendo = null;
+    this.acciones.dejar();
     this.sacar();
   }
 

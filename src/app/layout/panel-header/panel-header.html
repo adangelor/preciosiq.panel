@@ -546,3 +546,8 @@
     </div>
   </mat-sidenav-content>
 </mat-sidenav-container>
+<!-- BP-395 bloque 4: las tarjetas de lo que propone el asistente, a la derecha del menú. -->
+<app-acciones-asistente
+  [class.con-menu]="!isMobile() && sidenavOpened() && !sidenavCollapsed()"
+  [class.con-menu-chico]="!isMobile() && sidenavOpened() && sidenavCollapsed()"
+/>

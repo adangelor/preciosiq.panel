@@ -31,6 +31,7 @@ import { ROL_ENCARGADO } from '../../core/encargado-guard';
 import { TareasService } from '../../core/tareas';
 import { AlertasService } from '../../core/alertas';
 import { AsistenteOmnivoxService } from '../../core/asistente-omnivox';
+import { AccionesAsistenteComponent } from '../acciones-asistente/acciones-asistente';
 
 // E1.7 (16-ago-2026) -- pedido de Andres: unificar interfaz con distribucioniq.panel
 // (menu lateral + barra superior sticky con logo/usuario), en vez del header simple sin
@@ -52,6 +53,7 @@ import { AsistenteOmnivoxService } from '../../core/asistente-omnivox';
     MatSidenavModule,
     MatIconModule,
     AccountMenuComponent,
+    AccionesAsistenteComponent, // BP-395 bloque 4: las tarjetas de lo que propone el asistente
   ],
   templateUrl: './panel-header.html',
   styleUrl: './panel-header.scss',
