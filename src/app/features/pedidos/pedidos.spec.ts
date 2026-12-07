@@ -42,6 +42,8 @@ describe('PedidosComponent (BP-167)', () => {
     http.expectOne(`${API}/cuenta?businessAccountId=101`).flush(cuentaAiello());
     fixture.detectChanges();
     http.expectOne(`${API}/11/pedidos?dias=30`).flush([pedido('3GCSFJ', '1', 'Centro'), pedido('7HHQ2K', '2', 'Norte')]);
+    // BP-314: la lista pregunta si el cobro con Mercado Pago esta prendido (aca, apagado: los pedidos como antes).
+    http.expectOne(`${API}/11/mercadopago`).flush({ disponible: false, planLoTiene: true, conectada: false });
     fixture.detectChanges();
 
     const opciones = Array.from(el.querySelectorAll('select option')).map((o) => o.textContent!.trim());

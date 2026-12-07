@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AvisosService } from '../../core/avisos';
-import { EstadoPedido, PedidoTienda, TiendaService, detalleEnvio } from '../../core/tienda';
+import { EstadoCobro, EstadoPedido, PedidoTienda, TiendaService, detalleEnvio } from '../../core/tienda';
 import { PedidoChatComponent } from './pedido-chat';
 
 const enteros = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
@@ -17,9 +17,27 @@ function cuando(utc: string): string {
 const ETIQUETA: Record<EstadoPedido, string> = {
   nuevo: 'Nuevo',
   visto: 'Visto',
+  confirmado: 'Confirmado',
   preparado: 'Listo',
   entregado: 'Entregado',
   cancelado: 'Cancelado',
+};
+
+// BP-314 -- el cobro con Mercado Pago del pedido.
+const COBRO: Record<EstadoCobro, string> = {
+  esperando: 'Esperando el pago',
+  pagado: 'Pagado',
+  rechazado: 'Pago rechazado',
+  vencido: 'Link vencido',
+  devuelto: 'Devuelto',
+};
+
+const MEDIO: Record<string, string> = {
+  credit_card: 'tarjeta de crédito',
+  debit_card: 'tarjeta de débito',
+  account_money: 'dinero en cuenta',
+  prepaid_card: 'tarjeta prepaga',
+  ticket: 'efectivo',
 };
 
 /**
@@ -73,8 +91,11 @@ const ETIQUETA: Record<EstadoPedido, string> = {
                     @if (p.mensajesSinLeer) { <span class="ped__sinleer" [attr.aria-label]="p.mensajesSinLeer + ' mensajes sin leer'">{{ p.mensajesSinLeer }}</span> }
                   </span>
                   <span class="ped__entrega">{{ p.entrega === 'retiro' ? 'Retira' : 'Envío' }}</span>
-                  <span class="ped__total">{{ pesos(p.total) }}</span>
-                  <span class="ped__estado" [attr.data-estado]="p.estado">{{ etiqueta[p.estado] }}</span>
+                  <span class="ped__total">{{ pesos(p.totalConfirmado ?? p.total) }}</span>
+                  <span class="ped__estado" [attr.data-estado]="p.estado">
+                    {{ etiqueta[p.estado] }}
+                    @if (p.cobro) { <span class="ped__cobro" [attr.data-cobro]="p.cobro.estado">{{ cobroEtiqueta[p.cobro.estado] }}</span> }
+                  </span>
                 </button>
                 @if (abierto() === p.codigo) {
                   <div class="ped__detalle">
@@ -92,30 +113,84 @@ const ETIQUETA: Record<EstadoPedido, string> = {
                       <thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Total</th></tr></thead>
                       <tbody>
                         @for (r of p.productos; track r.ean) {
-                          <tr>
+                          <tr [class.ped__sacado]="r.cantidadConfirmada === 0">
                             <td>
                               {{ r.descripcion }}
                               <small>{{ r.presentacion ? r.presentacion + ' · ' : '' }}{{ pesos(r.precioLista) }} c/u · {{ r.ean }}</small>
-                              @if (r.promoTexto) { <small class="ped__promo">{{ r.promoTexto }}</small> }
+                              @if ((r.cantidadConfirmada != null ? r.promoTextoConfirmado : r.promoTexto); as promo) { <small class="ped__promo">{{ promo }}</small> }
                             </td>
-                            <td class="num">{{ cant(r.cantidad) }}</td>
-                            <td class="num">{{ pesos(r.total) }}</td>
+                            <td class="num">
+                              @if (confirmando() === p.codigo) {
+                                <!-- BP-314: al confirmar, solo se puede bajar (o poner 0 = no lo tengo). -->
+                                <input class="ped__cant" type="number" min="0" [max]="r.cantidad" [step]="r.cantidad % 1 === 0 ? 1 : 0.001"
+                                       [value]="cantidades()[r.ean] ?? r.cantidad" [attr.aria-label]="'Cantidad de ' + r.descripcion"
+                                       (input)="cambiarCantidad(r.ean, $any($event.target).value, r.cantidad)" />
+                              } @else if (r.cantidadConfirmada != null && r.cantidadConfirmada !== r.cantidad) {
+                                <s>{{ cant(r.cantidad) }}</s> {{ cant(r.cantidadConfirmada) }}
+                              } @else {
+                                {{ cant(r.cantidad) }}
+                              }
+                            </td>
+                            <td class="num">{{ pesos(r.totalConfirmado ?? r.total) }}</td>
                           </tr>
                         }
                       </tbody>
                       <tfoot>
-                        @if (p.entrega === 'envio' && p.costoEnvio) {
-                          <tr><td colspan="2">Envío</td><td class="num">{{ pesos(p.costoEnvio) }}</td></tr>
+                        @if (p.entrega === 'envio' && (p.costoEnvioConfirmado ?? p.costoEnvio)) {
+                          <tr><td colspan="2">Envío</td><td class="num">{{ pesos((p.costoEnvioConfirmado ?? p.costoEnvio)!) }}</td></tr>
                         }
-                        <tr><td colspan="2">Total estimado</td><td class="num">{{ pesos(p.total + (p.entrega === 'envio' ? (p.costoEnvio ?? 0) : 0)) }}</td></tr>
+                        <tr>
+                          <td colspan="2">{{ p.totalConfirmado != null ? 'Total confirmado' : 'Total estimado' }}</td>
+                          <td class="num">{{ pesos(totalDe(p)) }}</td>
+                        </tr>
                       </tfoot>
                     </table>
+                    @if (confirmando() === p.codigo) {
+                      <p class="hint">
+                        Bajá la cantidad (o poné 0) de lo que no tengas. El total se recalcula con tus promos.
+                        @if (mpListo()) { Al confirmar, se genera el link para que tu cliente lo pague con Mercado Pago. }
+                      </p>
+                      <div class="ped__acciones">
+                        <button type="button" (click)="confirmar(p)" [disabled]="guardando()">
+                          {{ guardando() ? 'Confirmando…' : mpListo() ? 'Confirmar y generar el link de pago' : 'Confirmar el pedido' }}
+                        </button>
+                        <button type="button" class="boton-secundario" (click)="confirmando.set(null)" [disabled]="guardando()">Volver</button>
+                      </div>
+                    }
+                    @if (p.cobro; as c) {
+                      <!-- BP-314: el cobro con Mercado Pago. -->
+                      <div class="ped__pago" [attr.data-cobro]="c.estado">
+                        <p>
+                          <strong>{{ cobroEtiqueta[c.estado] }}</strong> · {{ pesos(c.monto) }}
+                          @if (c.estado === 'pagado' && c.pagadoAtUtc) { · {{ cuando(c.pagadoAtUtc) }}{{ medio(c) }} }
+                          @if (c.estado === 'esperando' && c.venceAtUtc) { · el link vence el {{ cuando(c.venceAtUtc) }} }
+                          @if (c.estado === 'devuelto') { · se le devolvió al cliente por Mercado Pago }
+                        </p>
+                        <div class="ped__acciones">
+                          @if (c.link) {
+                            <button type="button" class="boton-secundario" (click)="copiarMensaje(p)">Copiar mensaje con el link</button>
+                          }
+                          @if ((c.estado === 'vencido' || c.estado === 'rechazado') && p.estado === 'confirmado' && mpListo()) {
+                            <button type="button" class="boton-secundario" (click)="otroLink(p)" [disabled]="guardando()">Generar otro link</button>
+                          }
+                          @if (c.estado === 'esperando' || c.estado === 'rechazado') {
+                            <button type="button" class="boton-secundario" (click)="reconsultar(p)" [disabled]="guardando()">Actualizar</button>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (cobroError()?.codigo === p.codigo) { <p class="form-error">{{ cobroError()!.texto }}</p> }
                     @if (p.tieneChat) {
                       <app-pedido-chat [tiendaId]="tiendaId()" [codigo]="p.codigo" (marcadoListo)="marcarLocal(p.codigo, 'preparado')" />
                     } @else {
                       <p class="hint">El cliente mandó este pedido al WhatsApp de tu almacén: contestale desde ahí.</p>
                     }
                     <div class="ped__acciones">
+                      @if (mpDisponible() && (p.estado === 'nuevo' || p.estado === 'visto') && confirmando() !== p.codigo) {
+                        <!-- BP-314: confirmar lo que hay (y cobrarlo con Mercado Pago si la tienda lo tiene). Con el cobro
+                             apagado en la plataforma, los pedidos siguen como antes. -->
+                        <button type="button" (click)="empezarConfirmar(p)" [disabled]="guardando()">Confirmar pedido</button>
+                      }
                       @if (p.estado !== 'preparado' && p.estado !== 'entregado' && p.estado !== 'cancelado') {
                         <!-- BP-151: con el WhatsApp central, el aviso le sale solo; si no, se abre WhatsApp con el mensaje escrito. -->
                         <button type="button" (click)="listo(p)" [disabled]="guardando()">Está listo</button>
@@ -130,7 +205,11 @@ const ETIQUETA: Record<EstadoPedido, string> = {
                       }
                       <a class="boton-secundario" [href]="link(p.codigo)" target="_blank" rel="noopener">Ver como el cliente ↗</a>
                       @if (p.estado !== 'entregado' && p.estado !== 'cancelado') {
-                        <button type="button" class="boton-secundario boton-peligro" (click)="marcar(p, 'cancelado')" [disabled]="guardando()">Cancelar</button>
+                        @if (p.cobro?.estado === 'pagado') {
+                          <button type="button" class="boton-secundario boton-peligro" (click)="cancelarYDevolver(p)" [disabled]="guardando()">Cancelar y devolver</button>
+                        } @else {
+                          <button type="button" class="boton-secundario boton-peligro" (click)="marcar(p, 'cancelado')" [disabled]="guardando()">Cancelar</button>
+                        }
                       }
                     </div>
                     @if (avisoListo()?.codigo === p.codigo) { <p class="hint ped__avisado">{{ avisoListo()!.texto }}</p> }
@@ -167,6 +246,16 @@ export class TiendaPedidosComponent implements OnInit, OnDestroy {
   private readonly avisos = inject(AvisosService);
   protected readonly nuevos = computed(() => (this.pedidos() ?? []).filter((p) => p.estado === 'nuevo').length);
 
+  // BP-314 -- confirmar y cobrar con Mercado Pago.
+  /** El cobro esta prendido en la plataforma (se ofrece "Confirmar pedido"). */
+  protected readonly mpDisponible = signal(false);
+  /** Y ademas esta tienda tiene la cuenta conectada y vigente: confirmar genera el link. */
+  protected readonly mpListo = signal(false);
+  protected readonly confirmando = signal<string | null>(null);
+  protected readonly cantidades = signal<Record<string, number>>({});
+  protected readonly cobroError = signal<{ codigo: string; texto: string } | null>(null);
+  protected readonly cobroEtiqueta = COBRO;
+
   protected readonly etiqueta = ETIQUETA;
   protected readonly pesos = pesos;
   protected readonly detalleEnvio = detalleEnvio;
@@ -191,6 +280,14 @@ export class TiendaPedidosComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // BP-131: pedidos y mensajes nuevos sin recargar la pagina.
     this.intervalo = setInterval(() => this.cargar(), 60_000);
+    // BP-314: si el cobro con Mercado Pago esta prendido y la tienda conectada. Un backend anterior da error: nada cambia.
+    this.tienda.mercadoPago(this.tiendaId()).subscribe({
+      next: (e) => {
+        this.mpDisponible.set(e.disponible);
+        this.mpListo.set(e.disponible && e.planLoTiene && e.conectada && !e.hayQueReconectar);
+      },
+      error: () => { this.mpDisponible.set(false); this.mpListo.set(false); },
+    });
   }
 
   ngOnDestroy(): void {
@@ -264,14 +361,117 @@ export class TiendaPedidosComponent implements OnInit, OnDestroy {
     return `https://wa.me/?text=${encodeURIComponent(texto)}`;
   }
 
-  protected marcar(p: PedidoTienda, estado: Exclude<EstadoPedido, 'nuevo'>): void {
+  protected marcar(p: PedidoTienda, estado: Exclude<EstadoPedido, 'nuevo' | 'confirmado'>): void {
     this.guardando.set(true);
+    this.cobroError.set(null);
     this.tienda.cambiarEstadoPedido(this.tiendaId(), p.codigo, estado).subscribe({
       next: (r) => {
         this.pedidos.update((lista) => (lista ?? []).map((x) => (x.codigo === p.codigo ? { ...x, estado: r.estado } : x)));
         this.guardando.set(false);
+        // BP-314: cancelar corta el link de pago en el servidor; se vuelve a pedir la lista para verlo.
+        if (estado === 'cancelado' && p.cobro) this.cargar();
       },
+      error: (err) => {
+        this.guardando.set(false);
+        // BP-314: un pedido que ya se pago se cancela con "Cancelar y devolver".
+        if (err?.status === 409) {
+          this.cobroError.set({ codigo: p.codigo, texto: err?.error?.error ?? 'Este pedido ya está pagado.' });
+          this.cargar();
+        }
+      },
+    });
+  }
+
+  // ------------------------------------------------------------------ BP-314: confirmar y cobrar
+  protected totalDe(p: PedidoTienda): number {
+    const envio = p.entrega === 'envio' ? (p.costoEnvioConfirmado ?? p.costoEnvio ?? 0) : 0;
+    return (p.totalConfirmado ?? p.total) + envio;
+  }
+
+  protected medio(c: { medio: string | null; cuotas: number | null }): string {
+    const m = c.medio ? MEDIO[c.medio] ?? c.medio : null;
+    if (!m) return '';
+    return ` con ${m}${c.cuotas && c.cuotas > 1 ? ` en ${c.cuotas} cuotas` : ''}`;
+  }
+
+  protected empezarConfirmar(p: PedidoTienda): void {
+    this.cobroError.set(null);
+    this.cantidades.set(Object.fromEntries(p.productos.map((r) => [r.ean, r.cantidad])));
+    this.confirmando.set(p.codigo);
+  }
+
+  /** Solo se puede bajar: lo que se escriba arriba de lo pedido queda en lo pedido (y abajo de 0, en 0). */
+  protected cambiarCantidad(ean: string, valor: string, maximo: number): void {
+    const n = Number(String(valor).replace(',', '.'));
+    const cant = Number.isFinite(n) ? Math.min(Math.max(n, 0), maximo) : maximo;
+    this.cantidades.update((c) => ({ ...c, [ean]: cant }));
+  }
+
+  protected confirmar(p: PedidoTienda): void {
+    const cantidades = this.cantidades();
+    const renglones = p.productos.map((r) => ({ ean: r.ean, cantidad: cantidades[r.ean] ?? r.cantidad }));
+    this.guardando.set(true);
+    this.cobroError.set(null);
+    this.tienda.confirmarPedido(this.tiendaId(), p.codigo, renglones, this.mpListo()).subscribe({
+      next: (r) => {
+        this.guardando.set(false);
+        this.confirmando.set(null);
+        if (r.cobroError) this.cobroError.set({ codigo: p.codigo, texto: r.cobroError });
+        this.cargar();
+      },
+      error: (err) => {
+        this.guardando.set(false);
+        this.cobroError.set({ codigo: p.codigo, texto: err?.error?.error ?? 'No se pudo confirmar el pedido. Probá de nuevo.' });
+      },
+    });
+  }
+
+  protected otroLink(p: PedidoTienda): void {
+    this.guardando.set(true);
+    this.cobroError.set(null);
+    this.tienda.nuevoLinkDePago(this.tiendaId(), p.codigo).subscribe({
+      next: () => { this.guardando.set(false); this.cargar(); },
+      error: (err) => {
+        this.guardando.set(false);
+        this.cobroError.set({ codigo: p.codigo, texto: err?.error?.error ?? err?.error?.title ?? 'Mercado Pago no generó el link. Probá de nuevo en un rato.' });
+      },
+    });
+  }
+
+  protected reconsultar(p: PedidoTienda): void {
+    this.guardando.set(true);
+    this.tienda.reconsultarCobro(this.tiendaId(), p.codigo).subscribe({
+      next: () => { this.guardando.set(false); this.cargar(); },
       error: () => this.guardando.set(false),
     });
+  }
+
+  protected cancelarYDevolver(p: PedidoTienda): void {
+    const monto = p.cobro ? pesos(p.cobro.monto) : '';
+    if (!confirm(`¿Cancelar el pedido ${p.codigo}? Se le devuelven ${monto} al cliente por Mercado Pago, desde tu cuenta. No se puede deshacer.`)) return;
+    this.guardando.set(true);
+    this.cobroError.set(null);
+    this.tienda.cancelarYDevolver(this.tiendaId(), p.codigo).subscribe({
+      next: () => { this.guardando.set(false); this.cargar(); },
+      error: (err) => {
+        this.guardando.set(false);
+        this.cobroError.set({ codigo: p.codigo, texto: err?.error?.error ?? 'No se pudo devolver el pago. El pedido sigue sin cancelar.' });
+      },
+    });
+  }
+
+  /** El mensaje para pegar en el WhatsApp con el cliente: la pagina del pedido tiene el boton para pagar. */
+  protected mensajeDePago(p: PedidoTienda): string {
+    const de = this.nombre() ? ` de ${this.nombre()}` : '';
+    const total = p.cobro ? pesos(p.cobro.monto) : pesos(this.totalDe(p));
+    return `¡Hola! Confirmamos tu pedido ${p.codigo}${de}. Total: ${total}. Lo pagás con Mercado Pago acá: ${this.link(p.codigo)}`;
+  }
+
+  protected copiarMensaje(p: PedidoTienda): void {
+    const texto = this.mensajeDePago(p);
+    navigator.clipboard?.writeText(texto).then(
+      () => this.avisoListo.set({ codigo: p.codigo, texto: 'Mensaje copiado: pegalo en el chat de WhatsApp con tu cliente.' }),
+      () => this.avisoListo.set({ codigo: p.codigo, texto }),
+    ) ?? this.avisoListo.set({ codigo: p.codigo, texto });
   }
 }

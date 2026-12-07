@@ -175,8 +175,8 @@ export interface ErrorDeCampo {
   campo?: string;
 }
 
-// BP-130 -- espejo de TiendaPedidosEndpoints.Pedido (camelCase).
-export type EstadoPedido = 'nuevo' | 'visto' | 'preparado' | 'entregado' | 'cancelado';
+// BP-130 -- espejo de TiendaPedidosEndpoints.Pedido (camelCase). BP-314: "confirmado" (entre visto y listo).
+export type EstadoPedido = 'nuevo' | 'visto' | 'confirmado' | 'preparado' | 'entregado' | 'cancelado';
 
 export interface RenglonPedidoTienda {
   ean: string;
@@ -186,6 +186,47 @@ export interface RenglonPedidoTienda {
   precioLista: number;
   total: number;
   promoTexto: string | null;
+  // BP-314 -- lo que el comercio confirmo (0 = lo saco). null/undefined antes de confirmar o con un backend anterior.
+  cantidadConfirmada?: number | null;
+  totalConfirmado?: number | null;
+  promoTextoConfirmado?: string | null;
+}
+
+// BP-314 -- el ultimo link de Mercado Pago del pedido. link solo mientras se puede pagar.
+export type EstadoCobro = 'esperando' | 'pagado' | 'rechazado' | 'vencido' | 'devuelto';
+export interface CobroPedido {
+  estado: EstadoCobro;
+  monto: number;
+  link: string | null;
+  venceAtUtc: string | null;
+  pagadoAtUtc: string | null;
+  medio: string | null;
+  medioDetalle: string | null;
+  cuotas: number | null;
+  devueltoAtUtc: string | null;
+}
+
+/** BP-314 -- GET /api/business/tienda/{id}/mercadopago (sin datos sensibles). */
+export interface ConexionMercadoPago {
+  disponible: boolean;
+  planLoTiene: boolean;
+  conectada: boolean;
+  venceAtUtc?: string | null;
+  conectadaAtUtc?: string | null;
+  pruebas?: boolean;
+  aviso?: string | null;
+  hayQueReconectar?: boolean;
+}
+
+/** BP-314 -- POST .../pedidos/{codigo}/confirmar. */
+export interface PedidoConfirmado {
+  codigo: string;
+  estado: 'confirmado';
+  totalProductos: number;
+  costoEnvio: number | null;
+  total: number;
+  cobro: { estado: EstadoCobro; link: string; monto: number; venceAtUtc: string } | null;
+  cobroError: string | null;
 }
 
 export interface PedidoTienda {
@@ -210,6 +251,11 @@ export interface PedidoTienda {
   costoEnvio?: number | null;
   envioKm?: number | null;
   envioFueraDelRadio?: boolean | null;
+  // BP-314 -- la confirmacion y el cobro con Mercado Pago (undefined con un backend anterior o sin el script).
+  confirmadoAtUtc?: string | null;
+  totalConfirmado?: number | null;
+  costoEnvioConfirmado?: number | null;
+  cobro?: CobroPedido | null;
 }
 
 /** BP-193 -- "Envío $1.500 · 3,2 km", "Envío gratis", "Envío a coordinar · 6,3 km". Null con retiro o backend anterior. */
@@ -368,8 +414,39 @@ export class TiendaService {
   }
 
   /** BP-130 -- cambia el estado de un pedido. Devuelve el estado que quedo ("visto" no pisa uno posterior). */
-  cambiarEstadoPedido(tiendaId: number, codigo: string, estado: Exclude<EstadoPedido, 'nuevo'>): Observable<{ codigo: string; estado: EstadoPedido }> {
+  cambiarEstadoPedido(tiendaId: number, codigo: string, estado: Exclude<EstadoPedido, 'nuevo' | 'confirmado'>): Observable<{ codigo: string; estado: EstadoPedido }> {
     return this.http.patch<{ codigo: string; estado: EstadoPedido }>(`${this.url}/${tiendaId}/pedidos/${codigo}`, { estado });
+  }
+
+  // ------------------------------------------------------------------ BP-314: cobrar con Mercado Pago
+  mercadoPago(tiendaId: number): Observable<ConexionMercadoPago> {
+    return this.http.get<ConexionMercadoPago>(`${this.url}/${tiendaId}/mercadopago`);
+  }
+
+  /** El link de Mercado Pago para autorizar la cuenta (se abre en la misma ventana y vuelve a Mi tienda). */
+  conectarMercadoPago(tiendaId: number): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`${this.url}/${tiendaId}/mercadopago/conectar`, {});
+  }
+
+  desconectarMercadoPago(tiendaId: number): Observable<{ conectada: false }> {
+    return this.http.delete<{ conectada: false }>(`${this.url}/${tiendaId}/mercadopago`);
+  }
+
+  /** Confirma el pedido (solo bajar cantidades o sacar renglones) y, si la tienda cobra con Mercado Pago, genera el link. */
+  confirmarPedido(tiendaId: number, codigo: string, renglones: { ean: string; cantidad: number }[], cobrar = true): Observable<PedidoConfirmado> {
+    return this.http.post<PedidoConfirmado>(`${this.url}/${tiendaId}/pedidos/${codigo}/confirmar`, { renglones, cobrar });
+  }
+
+  nuevoLinkDePago(tiendaId: number, codigo: string): Observable<{ estado: EstadoCobro; link: string; monto: number; venceAtUtc: string }> {
+    return this.http.post<{ estado: EstadoCobro; link: string; monto: number; venceAtUtc: string }>(`${this.url}/${tiendaId}/pedidos/${codigo}/cobro`, {});
+  }
+
+  reconsultarCobro(tiendaId: number, codigo: string): Observable<{ estado: EstadoCobro | null }> {
+    return this.http.post<{ estado: EstadoCobro | null }>(`${this.url}/${tiendaId}/pedidos/${codigo}/cobro/reconsultar`, {});
+  }
+
+  cancelarYDevolver(tiendaId: number, codigo: string): Observable<{ codigo: string; estado: 'cancelado'; cobro: EstadoCobro | null }> {
+    return this.http.post<{ codigo: string; estado: 'cancelado'; cobro: EstadoCobro | null }>(`${this.url}/${tiendaId}/pedidos/${codigo}/cancelar-y-devolver`, {});
   }
 
   /** BP-131 -- para el aviso de la barra: pedidos nuevos y mensajes sin leer de la cuenta (ultimos 30 dias). */

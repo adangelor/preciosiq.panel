@@ -8,6 +8,7 @@ import { TiendaDestacadosComponent } from './tienda-destacados';
 import { TiendaCarruselComponent } from './tienda-carrusel';
 import { TiendaSucursalesComponent } from './tienda-sucursales';
 import { TiendaEnviosComponent } from './tienda-envios';
+import { TiendaMercadoPagoComponent } from './tienda-mercadopago';
 
 type Campo = 'slug' | 'nombreVisible' | 'presentacion' | 'whatsApp' | 'alias' | 'cvu' | 'qr' | 'activa';
 
@@ -21,7 +22,7 @@ type Campo = 'slug' | 'nombreVisible' | 'presentacion' | 'whatsApp' | 'alias' | 
 @Component({
   selector: 'app-tienda-cuenta',
   standalone: true,
-  imports: [RouterLink, TiendaEstadisticasComponent, TiendaDestacadosComponent, TiendaCarruselComponent, TiendaSucursalesComponent, TiendaEnviosComponent],
+  imports: [RouterLink, TiendaEstadisticasComponent, TiendaDestacadosComponent, TiendaCarruselComponent, TiendaSucursalesComponent, TiendaEnviosComponent, TiendaMercadoPagoComponent],
   templateUrl: './tienda-cuenta.html',
   styleUrl: './mi-tienda.scss',
 })

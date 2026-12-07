@@ -69,6 +69,7 @@
   &[data-estado='nuevo'] { border-color: var(--primary); color: var(--primary); }
   &[data-estado='preparado'] { border-color: var(--success); color: var(--success); }
   &[data-estado='cancelado'] { color: var(--text-3); text-decoration: line-through; }
+  &[data-estado='confirmado'] { border-color: var(--primary); color: var(--primary); }
 }
 
 .ped__detalle { padding: 0 0.9rem 0.9rem; border-top: 1px solid var(--border-soft); }
@@ -114,3 +115,24 @@
 .ped__id { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.2rem; }
 .ped__fuera-texto { color: var(--warning); }
 .ped__envio { margin: 0.2rem 0 0.4rem; }
+
+// BP-314 (7-dic-2026) -- el cobro con Mercado Pago.
+.ped__cobro {
+  margin-left: 0.35rem;
+  font-weight: 600;
+  &[data-cobro='pagado'] { color: var(--success); }
+  &[data-cobro='esperando'] { color: var(--warning); }
+  &[data-cobro='vencido'], &[data-cobro='rechazado'] { color: var(--danger, #c0392b); }
+  &[data-cobro='devuelto'] { color: var(--text-3); }
+}
+.ped__pago {
+  margin: 0.6rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  p { margin: 0 0 0.4rem; }
+  &[data-cobro='pagado'] { border-color: var(--success); }
+  &[data-cobro='esperando'] { border-color: var(--warning); }
+}
+.ped__cant { width: 5rem; text-align: right; }
+.ped__sacado td:first-child { color: var(--text-3); text-decoration: line-through; }

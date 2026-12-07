@@ -43,11 +43,13 @@ const cantidad = (n: number) => new Intl.NumberFormat('es-AR', { maximumFraction
               <!-- BP-193: costo y distancia del envio, y si quedo fuera del radio (el repartidor lo tiene que saber). -->
               @if (detalleEnvio(p); as envio) { · {{ envio }} }
               @if (p.envioFueraDelRadio) { · <strong>FUERA DE LA ZONA</strong> }
+              <!-- BP-314: si ya lo pago con Mercado Pago, que nadie se lo vuelva a cobrar al entregarlo. -->
+              @if (p.cobro?.estado === 'pagado') { · <strong>PAGADO CON MERCADO PAGO</strong> }
             </p>
           </div>
           <div class="hoja__resumen">
             <strong>{{ unidades() }}</strong>
-            <span>{{ p.productos.length === 1 ? 'producto' : 'productos' }}</span>
+            <span>{{ unidades() === 1 ? 'producto' : 'productos' }}</span>
           </div>
         </header>
 
@@ -59,22 +61,25 @@ const cantidad = (n: number) => new Intl.NumberFormat('es-AR', { maximumFraction
             @for (r of renglones(); track r.ean) {
               <tr>
                 <td class="tilde"><span class="casillero"></span></td>
-                <td class="num cant">{{ cantidad(r.cantidad) }}</td>
+                <td class="num cant">{{ cantidad(r.cantidadConfirmada ?? r.cantidad) }}</td>
                 <td>
                   <strong>{{ r.descripcion }}</strong>
                   @if (r.presentacion) { <small>{{ r.presentacion }}</small> }
-                  @if (r.promoTexto) { <small class="promo">Promo: {{ r.promoTexto }}</small> }
+                  @if ((r.cantidadConfirmada != null ? r.promoTextoConfirmado : r.promoTexto); as promo) { <small class="promo">Promo: {{ promo }}</small> }
                 </td>
                 <td class="ean">{{ r.ean }}</td>
-                <td class="num">{{ pesos(r.total) }}</td>
+                <td class="num">{{ pesos(r.totalConfirmado ?? r.total) }}</td>
               </tr>
             }
           </tbody>
           <tfoot>
-            @if (p.entrega === 'envio' && p.costoEnvio) {
-              <tr><td colspan="4">Envío</td><td class="num">{{ pesos(p.costoEnvio) }}</td></tr>
+            @if (p.entrega === 'envio' && (p.costoEnvioConfirmado ?? p.costoEnvio)) {
+              <tr><td colspan="4">Envío</td><td class="num">{{ pesos((p.costoEnvioConfirmado ?? p.costoEnvio)!) }}</td></tr>
             }
-            <tr><td colspan="4">Total estimado</td><td class="num">{{ pesos(p.total + (p.entrega === 'envio' ? (p.costoEnvio ?? 0) : 0)) }}</td></tr>
+            <tr>
+              <td colspan="4">{{ p.totalConfirmado != null ? 'Total confirmado' : 'Total estimado' }}</td>
+              <td class="num">{{ pesos((p.totalConfirmado ?? p.total) + (p.entrega === 'envio' ? (p.costoEnvioConfirmado ?? p.costoEnvio ?? 0) : 0)) }}</td>
+            </tr>
           </tfoot>
         </table>
 
@@ -142,10 +147,13 @@ export class PedidoImprimirComponent implements OnInit {
   protected readonly cantidad = cantidad;
 
   /** Alfabetico: el repositor recorre la lista de arriba abajo sin saltar. */
+  /** BP-314: lo que el comercio saco al confirmar (cantidad confirmada 0) no se arma. */
   protected readonly renglones = computed(() =>
-    [...(this.pedido()?.productos ?? [])].sort((a, b) => a.descripcion.localeCompare(b.descripcion, 'es')),
+    [...(this.pedido()?.productos ?? [])]
+      .filter((r) => r.cantidadConfirmada !== 0)
+      .sort((a, b) => a.descripcion.localeCompare(b.descripcion, 'es')),
   );
-  protected readonly unidades = computed(() => this.pedido()?.productos.length ?? 0);
+  protected readonly unidades = computed(() => this.renglones().length);
 
   ngOnInit(): void {
     const tiendaId = Number(this.route.snapshot.paramMap.get('tiendaId'));
