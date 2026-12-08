@@ -170,7 +170,7 @@ const MEDIO: Record<string, string> = {
                           @if (c.link) {
                             <button type="button" class="boton-secundario" (click)="copiarMensaje(p)">Copiar mensaje con el link</button>
                           }
-                          @if ((c.estado === 'vencido' || c.estado === 'rechazado') && p.estado === 'confirmado' && mpListo()) {
+                          @if ((c.estado === 'vencido' || c.estado === 'rechazado') && (p.estado === 'confirmado' || p.estado === 'preparado') && mpListo()) {
                             <button type="button" class="boton-secundario" (click)="otroLink(p)" [disabled]="guardando()">Generar otro link</button>
                           }
                           @if (c.estado === 'esperando' || c.estado === 'rechazado') {
@@ -186,14 +186,17 @@ const MEDIO: Record<string, string> = {
                       <p class="hint">El cliente mandó este pedido al WhatsApp de tu almacén: contestale desde ahí.</p>
                     }
                     <div class="ped__acciones">
-                      @if (mpDisponible() && (p.estado === 'nuevo' || p.estado === 'visto') && confirmando() !== p.codigo) {
+                      @if (puedeConfirmar(p)) {
                         <!-- BP-314: confirmar lo que hay (y cobrarlo con Mercado Pago si la tienda lo tiene). Con el cobro
-                             apagado en la plataforma, los pedidos siguen como antes. -->
-                        <button type="button" (click)="empezarConfirmar(p)" [disabled]="guardando()">Confirmar pedido</button>
+                             apagado en la plataforma, los pedidos siguen como antes. Uno ya listo y sin cobro se cobra igual. -->
+                        <button type="button" (click)="empezarConfirmar(p)" [disabled]="guardando()">
+                          {{ p.estado === 'preparado' ? 'Cobrar con Mercado Pago' : 'Confirmar pedido' }}
+                        </button>
                       }
                       @if (p.estado !== 'preparado' && p.estado !== 'entregado' && p.estado !== 'cancelado') {
-                        <!-- BP-151: con el WhatsApp central, el aviso le sale solo; si no, se abre WhatsApp con el mensaje escrito. -->
-                        <button type="button" (click)="listo(p)" [disabled]="guardando()">Está listo</button>
+                        <!-- BP-151: con el WhatsApp central, el aviso le sale solo; si no, se abre WhatsApp con el mensaje escrito.
+                             BP-314: si se puede cobrar con Mercado Pago, lo principal es confirmar; "Está listo" queda al costado. -->
+                        <button type="button" [class.boton-secundario]="mpListo() && puedeConfirmar(p)" (click)="listo(p)" [disabled]="guardando()">Está listo</button>
                       }
                       @if (p.estado !== 'entregado' && p.estado !== 'cancelado') {
                         <button type="button" class="boton-secundario" (click)="marcar(p, 'entregado')" [disabled]="guardando()">Entregado</button>
@@ -392,6 +395,13 @@ export class TiendaPedidosComponent implements OnInit, OnDestroy {
     const m = c.medio ? MEDIO[c.medio] ?? c.medio : null;
     if (!m) return '';
     return ` con ${m}${c.cuotas && c.cuotas > 1 ? ` en ${c.cuotas} cuotas` : ''}`;
+  }
+
+  /** BP-314: se puede confirmar (y cobrar) uno nuevo o visto; y uno ya listo sin cobro, si la tienda cobra con Mercado Pago (8-dic). */
+  protected puedeConfirmar(p: PedidoTienda): boolean {
+    if (!this.mpDisponible() || this.confirmando() === p.codigo) return false;
+    if (p.estado === 'nuevo' || p.estado === 'visto') return true;
+    return p.estado === 'preparado' && this.mpListo() && !p.cobro;
   }
 
   protected empezarConfirmar(p: PedidoTienda): void {

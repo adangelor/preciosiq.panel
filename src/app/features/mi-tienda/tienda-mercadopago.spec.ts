@@ -168,4 +168,46 @@ describe('Mercado Pago en la tienda (BP-314)', () => {
     http.expectOne(`${API}/11/pedidos/ABC234/cancelar-y-devolver`).flush({ codigo: 'ABC234', estado: 'cancelado', cobro: 'devuelto' });
     http.expectOne((x) => x.url === `${API}/11/pedidos`).flush([]);
   });
+
+  // 8-dic: el comercio tocó "Está listo" antes de confirmar y después no lo podía cobrar.
+  it('con Mercado Pago, lo principal es "Confirmar pedido" y "Está listo" queda al costado', () => {
+    const { f, el } = pedidos([pedido()], conectada);
+    el.querySelector<HTMLButtonElement>('.ped__fila')!.click();
+    f.detectChanges();
+    expect(boton(el, 'Confirmar pedido')!.classList).not.toContain('boton-secundario');
+    expect(boton(el, 'Está listo')!.classList).toContain('boton-secundario');
+  });
+
+  it('un pedido listo sin cobro se puede cobrar igual', () => {
+    const { f, el } = pedidos([pedido({ estado: 'preparado' })], conectada);
+    el.querySelector<HTMLButtonElement>('.ped__fila')!.click();
+    f.detectChanges();
+    expect(boton(el, 'Confirmar pedido')).toBeFalsy();
+    boton(el, 'Cobrar con Mercado Pago')!.click();
+    f.detectChanges();
+    boton(el, 'Confirmar y generar el link de pago')!.click();
+    const r = http.expectOne(`${API}/11/pedidos/ABC234/confirmar`);
+    expect(r.request.body.cobrar).toBeTrue();
+    r.flush({ codigo: 'ABC234', estado: 'preparado', totalProductos: 9000, costoEnvio: null, total: 9000, cobro: null, cobroError: null });
+    http.expectOne((x) => x.url === `${API}/11/pedidos`).flush([]);
+  });
+
+  it('un pedido listo con el link vencido: "Generar otro link", no "Cobrar con Mercado Pago"', () => {
+    const p = pedido({
+      estado: 'preparado', totalConfirmado: 9000,
+      cobro: { estado: 'vencido', monto: 9000, link: null, venceAtUtc: '2026-12-06T15:00:00Z', pagadoAtUtc: null, medio: null, medioDetalle: null, cuotas: null, devueltoAtUtc: null },
+    });
+    const { f, el } = pedidos([p], conectada);
+    el.querySelector<HTMLButtonElement>('.ped__fila')!.click();
+    f.detectChanges();
+    expect(boton(el, 'Cobrar con Mercado Pago')).toBeFalsy();
+    expect(boton(el, 'Generar otro link')).toBeTruthy();
+  });
+
+  it('sin la cuenta conectada, un pedido listo no ofrece cobrar', () => {
+    const { f, el } = pedidos([pedido({ estado: 'preparado' })], { disponible: true, planLoTiene: true, conectada: false });
+    el.querySelector<HTMLButtonElement>('.ped__fila')!.click();
+    f.detectChanges();
+    expect(boton(el, 'Cobrar con Mercado Pago')).toBeFalsy();
+  });
 });
