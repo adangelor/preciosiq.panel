@@ -51,6 +51,7 @@ export const RUTAS_DEL_ASISTENTE: Readonly<Record<string, string>> = {
   '/precios/margen': 'Margen',
   '/precios/familias': 'Familias de precio',
   '/precios/mayoristas': 'Mayoristas cerca',
+  '/precios/lo-mismo': 'Lo mismo en tu zona',   // BP-403
   '/ventas/cargar': 'Cargar ventas',
   '/carteles': 'Carteles de góndola',
   '/tareas': 'Tareas',

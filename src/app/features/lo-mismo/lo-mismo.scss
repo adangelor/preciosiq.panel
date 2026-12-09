@@ -1,0 +1,58 @@
+// BP-403 (9-dic-2026, bloque 5) -- "Lo mismo en tu zona".
+
+.lo-mismo__resumen {
+  font-size: 0.9rem;
+  color: var(--text-2);
+  margin: 0 0 1rem;
+}
+
+.pestanas {
+  display: inline-flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.pestanas__op {
+  border: 1px solid var(--border, #d0d7de);
+  background: var(--surface, #fff);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pestanas__op--activa {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.lo-mismo__tabla td.num,
+.lo-mismo__tabla th.num {
+  white-space: nowrap;
+}
+
+.lo-mismo__indice {
+  font-weight: 600;
+  color: var(--danger, #b42318);
+}
+
+.lo-mismo__ahorro {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.lo-mismo__caro {
+  color: var(--danger, #b42318);
+  font-weight: 600;
+}
+
+.lo-mismo__barato {
+  color: var(--success, #1a7f37);
+  font-weight: 600;
+}
+
+.lo-mismo__nota {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+}

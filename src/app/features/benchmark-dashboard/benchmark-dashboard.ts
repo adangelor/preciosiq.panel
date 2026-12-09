@@ -27,6 +27,7 @@ import { BenchmarkPreferencesService } from '../../core/benchmark-preferences';
 import { BrandLabelPipe } from '../../core/brand-label';
 import { OfertasCercaComponent } from './ofertas-cerca';
 import { MayoristasCercaComponent } from './mayoristas-cerca';
+import { TeGananLoMismoComponent } from './te-ganan-lo-mismo';
 
 // BP-164 (18-oct-2026): 'ownAvg' / 'zoneAvg', las columnas de promedios que traia el benchmark instantaneo.
 export type CategorySortColumn = 'categoryName' | 'competitorCount' | 'delta' | 'ownProducts' | 'zoneProducts' | 'matched' | 'ownAvg' | 'zoneAvg';
@@ -70,7 +71,7 @@ export interface FlatProductRow extends ProductDetailRow {}
 @Component({
   selector: 'app-benchmark-dashboard',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LoadingBarComponent, RadiusAdvisorComponent, BrandLabelPipe, OfertasCercaComponent, MayoristasCercaComponent],
+  imports: [ReactiveFormsModule, RouterLink, LoadingBarComponent, RadiusAdvisorComponent, BrandLabelPipe, OfertasCercaComponent, MayoristasCercaComponent, TeGananLoMismoComponent],
   templateUrl: './benchmark-dashboard.html',
   styleUrl: './benchmark-dashboard.scss',
 })

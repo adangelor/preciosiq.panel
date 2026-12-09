@@ -143,6 +143,18 @@
               @if (faltaFormacion()) { <span class="shell__plan-tag" title="Desde el plan Avanzado">Avanzado</span> }</span>
           </a>
         </li>
+        <!-- BP-403 (9-dic-2026) -- "lo mismo" de otras marcas en el radio: te ganan, por categoría y huecos. -->
+        <li>
+          <a
+            class="shell__link"
+            routerLink="/precios/lo-mismo"
+            routerLinkActive="shell__link--active"
+            [attr.title]="iconsOnly() ? 'Lo mismo en tu zona' : null"
+          >
+            <mat-icon>compare_arrows</mat-icon>
+            <span class="shell__link-text">Lo mismo en tu zona</span>
+          </a>
+        </li>
         <li>
           <a
             class="shell__link"

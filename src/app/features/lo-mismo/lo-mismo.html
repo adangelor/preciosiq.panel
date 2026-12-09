@@ -1,0 +1,144 @@
+<div class="gestion lo-mismo card--page">
+  <h1>Lo mismo en tu zona</h1>
+  <p class="subtitle">
+    Tu sucursal contra "lo mismo" de otras marcas en su radio: el mismo tipo de producto, con los mismos atributos y un
+    tamaño parecido. Es lo que la app le muestra al consumidor en la ficha de cada producto ("Lo mismo, más barato").
+    Solo cadenas; la comparación es por kilo, litro o unidad.
+  </p>
+
+  @if (sinCuenta()) {
+    <p class="muted">Todavía no tenés un comercio dado de alta. <a routerLink="/alta">Dar de alta mi comercio →</a></p>
+  } @else if (apagado()) {
+    <p class="alert alert--info">Esta función todavía no está habilitada.</p>
+  } @else {
+    <div class="gestion__filtros">
+      @if (sucursales().length > 1) {
+        <select (change)="elegirSucursal($event)" aria-label="Sucursal">
+          @for (s of sucursales(); track s.branchId) {
+            <option [value]="s.branchId" [selected]="s.branchId === sucursal()" [disabled]="s.latitude == null">
+              {{ s.branchName }}{{ s.latitude == null ? ' (sin ubicación)' : '' }}
+            </option>
+          }
+        </select>
+      }
+      <nav class="pestanas" role="tablist" aria-label="Qué mirar">
+        <button type="button" role="tab" class="pestanas__op" [class.pestanas__op--activa]="pestana() === 'te-ganan'"
+          (click)="verPestana('te-ganan')">Te ganan en lo mismo</button>
+        <button type="button" role="tab" class="pestanas__op" [class.pestanas__op--activa]="pestana() === 'categorias'"
+          (click)="verPestana('categorias')">Por categoría</button>
+        <button type="button" role="tab" class="pestanas__op" [class.pestanas__op--activa]="pestana() === 'huecos'"
+          (click)="verPestana('huecos')">Huecos de surtido</button>
+      </nav>
+    </div>
+
+    @if (conUbicacion().length === 0 && sucursales().length > 0) {
+      <p class="empty-state">Tus sucursales no tienen la ubicación cargada: cargala en <a routerLink="/sucursales">Sucursales</a>.</p>
+    } @else if (cargando()) {
+      <app-loading-bar label="Comparando con lo mismo de otras marcas en tu radio (la primera vez tarda unos segundos)…" />
+    } @else if (candado(); as plan) {
+      <div class="alert alert--info">
+        <span><i class="fa-solid fa-lock" aria-hidden="true"></i>
+          Viene desde el plan <strong>{{ plan }}</strong>. <a routerLink="/plan">Ver planes →</a></span>
+      </div>
+    } @else if (error()) {
+      <p class="alert alert--danger">{{ error() }}</p>
+    } @else if (pestana() === 'te-ganan' && teGanan(); as r) {
+      @let d = r.datos;
+      <p class="lo-mismo__resumen">
+        <strong>{{ d.items.length }}</strong> de {{ d.comparados }} productos con "lo mismo" en tu radio están un {{ d.umbral }} %
+        o más arriba de la mediana de lo mismo ({{ d.sucursalesDeLaCompetencia }} sucursales de cadenas a
+        {{ metros(d.radio) }}; {{ r.radioDeDonde }}). En {{ d.conAlgoMasBarato }}, la app le muestra al consumidor algo más barato.
+      </p>
+      @if (d.items.length === 0) {
+        <p class="empty-state">Ningún producto tuyo está un {{ d.umbral }} % arriba de lo mismo en tu radio.</p>
+      } @else {
+        <div class="gestion__filtros">
+          <input type="search" placeholder="Buscar por producto, código o categoría" (input)="onBuscar($event)" />
+        </div>
+        <div class="table-wrap">
+          <table class="data lo-mismo__tabla">
+            <thead>
+              <tr>
+                <th>Tu producto</th>
+                <th class="num">Tu precio</th>
+                <th class="num">Índice</th>
+                <th>Lo mismo, más barato (ejemplo)</th>
+                <th class="num">Por unidad</th>
+                <th>Dónde</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of teGananFiltrados(); track i.ean) {
+                <tr>
+                  <td>{{ i.producto }}<br /><span class="muted producto__ean">{{ i.categoria }}</span></td>
+                  <td class="num">{{ pesos(i.tuPrecio) }}<br /><span class="muted">{{ pesos(i.tuPrecioPorUnidad) }}/{{ i.unidadDePrecio }}</span></td>
+                  <td class="num lo-mismo__indice" title="100 = la mediana de lo mismo en tu radio ({{ i.equivalentes }} productos)">{{ i.indice }}</td>
+                  <td>{{ i.otro.producto ?? i.otro.ean }}<br /><span class="muted producto__ean">{{ i.otro.marca ?? '' }} · {{ i.otro.ean }}</span></td>
+                  <td class="num">{{ pesos(i.otro.precioPorUnidad) }}/{{ i.unidadDePrecio }}<br /><span class="lo-mismo__ahorro">−{{ i.ahorroPct }} %</span></td>
+                  <td>{{ i.otro.cadena }}<br /><span class="muted">a {{ metros(i.otro.metros) }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else if (pestana() === 'categorias' && categorias(); as r) {
+      @let d = r.datos;
+      <p class="lo-mismo__resumen">
+        Tus precios contra la zona por tipo de producto: {{ d.conCategoria }} de {{ d.productosEnLaLista }} productos tienen
+        categoría y {{ d.comparados }} se pudieron comparar ({{ metros(d.radio) }}). Es la misma comparación que el Dashboard,
+        agrupada por tipo de producto en vez de por tus subcategorías.
+      </p>
+      <div class="gestion__filtros">
+        <select (change)="orden.set($any($event.target).value)" aria-label="Orden">
+          <option value="caras">Las más caras que la zona primero</option>
+          <option value="baratas">Las más baratas que la zona primero</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Categoría</th><th class="num">Diferencia</th><th class="num">Productos</th><th class="num">Competidores</th></tr></thead>
+          <tbody>
+            @for (c of categoriasOrdenadas(); track c.categoria) {
+              <tr [class.muted]="c.pocosParaComparar">
+                <td>{{ c.categoria }}@if (c.pocosParaComparar) { <span class="muted"> · pocos para comparar</span> }</td>
+                <td class="num" [class.lo-mismo__caro]="c.diferenciaPct >= 5" [class.lo-mismo__barato]="c.diferenciaPct <= -5">{{ pct(c.diferenciaPct) }}</td>
+                <td class="num">{{ c.productos }}</td>
+                <td class="num">{{ c.competidores }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (pestana() === 'huecos' && huecos(); as r) {
+      @let d = r.datos;
+      <p class="lo-mismo__resumen">
+        Lo que tienen al menos {{ d.minimo }} de las {{ d.sucursalesDeLaCompetencia }} sucursales de cadenas de tu radio
+        ({{ metros(d.radio) }}) y tu sucursal no.
+      </p>
+      @if (d.items.length === 0) {
+        <p class="empty-state">No encontré nada que tenga la mayoría de tu radio y vos no.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Lo que no tenés</th><th class="num">Sucursales que lo tienen</th><th class="num">Productos distintos</th><th>Cadenas</th></tr></thead>
+            <tbody>
+              @for (h of d.items; track h.grupoId) {
+                <tr>
+                  <td>{{ h.categoria }}</td>
+                  <td class="num">{{ h.sucursales }} de {{ d.sucursalesDeLaCompetencia }}</td>
+                  <td class="num">{{ h.productos }}</td>
+                  <td>{{ h.cadenasQueLoTienen.slice(0, 4).join(', ') }}{{ h.cadenasQueLoTienen.length > 4 ? '…' : '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+    <p class="muted lo-mismo__nota">
+      Aproximado: "lo mismo" y la categoría los arma una clasificación automática por tipo de producto, atributos y tamaño.
+      Los otros comercios de la red no se muestran nunca.
+    </p>
+  }
+</div>

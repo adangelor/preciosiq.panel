@@ -92,6 +92,11 @@
        costos cargados o sin mayorista cerca no aparece. -->
   <app-mayoristas-cerca [businessAccountId]="cuentaId()" />
 
+  <!-- BP-403: "Te ganan en lo mismo" (otras marcas, mismo tipo y tamaño, 15 % o más baratas en el radio). Desde Inicial. -->
+  @if (selectedBranch(); as sb) {
+    <app-te-ganan-lo-mismo [businessAccountId]="cuentaId()" [branchId]="sb.branchId" />
+  }
+
   @if (categories(); as cats) {
     @if (categoryTotals().length === 0 && leafRows().length === 0) {
       <p class="empty-state">

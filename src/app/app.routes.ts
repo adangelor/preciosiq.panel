@@ -169,6 +169,12 @@ export const routes: Routes = [
         title: 'PreciosIQ — Más barato en un mayorista cerca',
       },
       {
+        // BP-403 (9-dic-2026) -- "Lo mismo en tu zona": te ganan en lo mismo, por categoría (GPC) y huecos de surtido.
+        path: 'precios/lo-mismo',
+        loadComponent: () => import('./features/lo-mismo/lo-mismo').then((m) => m.LoMismoComponent),
+        title: 'PreciosIQ — Lo mismo en tu zona',
+      },
+      {
         path: 'precios/formacion/configuracion',
         loadComponent: () => import('./features/precios-formacion/configuracion').then((m) => m.FormacionConfiguracionComponent),
         title: 'PreciosIQ — Configuración de la formación de precios',
