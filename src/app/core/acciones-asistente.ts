@@ -62,6 +62,16 @@ export const RUTAS_DEL_ASISTENTE: Readonly<Record<string, string>> = {
   '/mi-tienda': 'Mi tienda',
   '/pedidos': 'Pedidos',
   '/plan': 'Mi plan',
+  // 11-dic-2026 -- Gestión vuelve a la vista (GESTION_VISIBLE): sin estas, "llevame a Artículos" contestaba
+  // "Esa pantalla no está en el panel". Lo que trae el plan lo sigue diciendo cada pantalla (y el 402).
+  '/gestion/articulos': 'Artículos',
+  '/gestion/stock': 'Stock',
+  '/gestion/rubros': 'Rubros',
+  '/gestion/proveedores': 'Proveedores',
+  '/gestion/compras/ordenes': 'Órdenes de compra',
+  '/gestion/compras/recepciones': 'Recepciones',
+  '/gestion/compras/comprobantes': 'Comprobantes de compra',
+  '/gestion/compras/libro-iva': 'Libro IVA compras',
 };
 
 /** El evento del widget -> la acción propuesta; null si no es `action_proposed` o no tiene la forma esperada. */

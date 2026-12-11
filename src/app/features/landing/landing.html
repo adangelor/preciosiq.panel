@@ -223,13 +223,14 @@
        Precios: BP-101 (11-oct-2026), los trae la API (GET business/subscriptions/plans, que lee
        Billing:Plans). Anual = 10 meses. Features por tarjeta: PlanLimits.Plans, escritas a mano aca.
        23-oct-2026 (reestructura): la tienda pasa a Inicial; Gratis muestra los precios en la app
-       BuscaPrecios (Branch.IsPublic). 24-oct-2026: la gestion (BP-178..181) se esconde hasta tener
-       20-30 clientes; Avanzado muestra solo la formacion de precios. -->
+       BuscaPrecios (Branch.IsPublic). 24-oct-2026: la gestion (BP-178..181) se escondio hasta tener
+       20-30 clientes. 11-dic-2026: vuelve (CajaIQ importa el Excel de Articulos); Avanzado muestra
+       la formacion de precios y la gestion del comercio. -->
   <section id="planes" class="lp-tight">
     <div class="lp-wrap">
       <div class="lp-center lp-rv">
         <h2>El dato entra gratis. El análisis se paga.</h2>
-        <p class="lp-lead">Tu catálogo completo por CSV en cualquier plan, incluido el gratuito: sin límite de productos ni de sucursales. Al subir de plan suman tu tienda online y el análisis.</p>
+        <p class="lp-lead">Tu catálogo completo por CSV en cualquier plan, incluido el gratuito: sin límite de productos ni de sucursales. Al subir de plan suman tu tienda online, el análisis y, en Avanzado y Cadena, la gestión de tu comercio.</p>
       </div>
 
       <!-- El monto de un plan pago. Mientras la API no contesta la tarjeta guarda el lugar; si no
@@ -303,6 +304,7 @@
             <li>Análisis de margen por producto</li>
             <li class="lp-plan-req">Requiere cargar tus costos</li>
             <li>Formación de precios: tu costo y tu margen contra la competencia</li>
+            <li>Gestión del comercio: artículos, stock y compras</li>
             <li>Mayoristas cerca más baratos que tu proveedor</li>
           </ul>
           <a class="lp-btn lp-btn-sm lp-btn-ghost" routerLink="/registrarme">Empezar</a>

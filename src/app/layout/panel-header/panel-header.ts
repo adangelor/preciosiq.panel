@@ -79,7 +79,7 @@ export class PanelHeaderComponent implements OnInit, OnDestroy {
   private readonly planStatus = signal<SubscriptionStatusResponse | null>(null);
   protected readonly faltaTienda = computed(() => this.planStatus()?.hasTiendaOnline === false);
   protected readonly faltaGestion = computed(() => this.planStatus()?.hasGestionArticulos === false);
-  /** 24-oct-2026 -- Gestión escondida hasta tener 20-30 clientes (ver GESTION_VISIBLE). */
+  /** Gestión en el menú o no (ver GESTION_VISIBLE): escondida el 24-oct-2026, de nuevo a la vista el 11-dic-2026. */
   protected readonly gestionVisible = GESTION_VISIBLE;
   protected readonly faltaFormacion = computed(() => this.planStatus()?.hasFormacionPrecios === false);
   /** BP-226 -- el Encargado de sucursal ve un menú corto (Mis tareas). La seguridad la pone el backend. */
