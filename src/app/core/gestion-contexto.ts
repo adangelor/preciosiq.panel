@@ -6,12 +6,15 @@ import { BranchListItem } from './business-account.models';
 import { BusinessSubscriptionService } from './business-subscription';
 
 /**
- * 24-oct-2026 -- Gestión (Artículos, Stock, Rubros, Proveedores, Compras, Libro IVA) queda ESCONDIDA hasta tener
- * 20-30 clientes en PreciosIQ. Con false: no aparece en el menú, la carga masiva no pide las columnas de la ficha y
- * "Cargar precio" no ofrece el alta sin código de barras. Las rutas siguen andando por URL (Formación de precios
- * enlaza a Rubros) y el backend no cambia. Para volver a mostrarla: true (y repasar landing, Tu plan y llms.txt).
+ * Gestión (Artículos, Stock, Rubros, Proveedores, Compras, Libro IVA) a la vista o no. Con false no aparece en el menú,
+ * la carga masiva no pide las columnas de la ficha y "Cargar precio" no ofrece el alta sin código de barras; las rutas
+ * andan igual por URL y el backend no cambia. Lo que trae cada plan lo sigue diciendo hasGestionArticulos (y el 402).
+ *
+ * 24-oct-2026: se escondió (false) hasta tener 20-30 clientes.
+ * 11-dic-2026: vuelve a la vista (true). CajaIQ (ERPPlusPlus, B-51) importa el Excel de Gestión › Artículos
+ * («Descargar Excel») y escondida ningún piloto lo podía bajar. Se prende lo que ya existe; no suma funciones.
  */
-export const GESTION_VISIBLE = false;
+export const GESTION_VISIBLE = true;
 
 // BP-178 (21-oct-2026) -- lo que necesitan las pantallas de Gestión (Artículos, Rubros, Proveedores): la cuenta, sus
 // sucursales y qué trae el plan. El panel no esconde nada por plan (el 402 lo explica), pero la portada de Gestión dice

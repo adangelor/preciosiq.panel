@@ -88,6 +88,12 @@ describe('acciones del asistente de PreciosIQ (BP-395 bloque 4)', () => {
     expect(resultados[1]).toEqual({ id: 'a2', ok: false, texto: 'Esa pantalla no está en el panel.' });
   });
 
+  it('ir: lleva a las pantallas de Gestión (Artículos, para bajar el Excel)', async () => {
+    await acciones.recibir(evento('a1', 'ir', { ruta: '/gestion/articulos' }));
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/gestion/articulos');
+    expect(resultados).toEqual([{ id: 'a1', ok: true, texto: 'Abrí Artículos.' }]);
+  });
+
   it('la misma acción dos veces se atiende una sola', async () => {
     await acciones.recibir(evento('a1', 'ir', { ruta: '/tareas' }));
     await acciones.recibir(evento('a1', 'ir', { ruta: '/tareas' }));
