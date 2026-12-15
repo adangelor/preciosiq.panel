@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConexionMercadoPago, TiendaService } from '../../core/tienda';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 /** "2026-12-07T15:00:00Z" -> "7 de diciembre de 2026". */
 function fecha(utc: string | null | undefined): string {
@@ -76,6 +77,7 @@ function fecha(utc: string | null | undefined): string {
   `],
 })
 export class TiendaMercadoPagoComponent implements OnInit {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly tienda = inject(TiendaService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -124,8 +126,13 @@ export class TiendaMercadoPagoComponent implements OnInit {
     window.location.assign(url);
   }
 
-  protected desconectar(): void {
-    if (!confirm('¿Desconectar Mercado Pago? Tus clientes no van a poder pagar los pedidos con Mercado Pago hasta que la vuelvas a conectar. Los pagos que ya entraron no cambian.')) return;
+  protected async desconectar(): Promise<void> {
+    if (!(await this.confirmar.pedir({
+      titulo: '¿Desconectar Mercado Pago?',
+      detalle: 'Tus clientes no van a poder pagar los pedidos con Mercado Pago hasta que la vuelvas a conectar. Los pagos que ya entraron no cambian.',
+      textoAccion: 'Desconectar',
+      tono: 'danger',
+    }))) return;
     this.trabajando.set(true);
     this.tienda.desconectarMercadoPago(this.tiendaId()).subscribe({
       next: () => { this.trabajando.set(false); this.vuelta.set(null); this.cargar(); },

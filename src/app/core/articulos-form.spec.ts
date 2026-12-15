@@ -57,7 +57,7 @@ describe('articulos-form', () => {
     const e400 = new HttpErrorResponse({ status: 400, error: { error: 'Ese código ya es de «Galletitas Prueba».' } });
     expect(mensajeDeError(e400, 'x')).toBe('Ese código ya es de «Galletitas Prueba».');
     const e402 = new HttpErrorResponse({ status: 402, error: { error: 'Esta funcion no esta incluida en tu plan actual.' } });
-    expect(mensajeDeError(e402, 'x')).toContain('/plan');
+    expect(mensajeDeError(e402, 'x')).toContain('Mi plan');   // 4-dic: el aviso dice "Se cambia en Mi plan"
     expect(mensajeDeError(new HttpErrorResponse({ status: 500 }), 'reserva')).toBe('reserva');
   });
 

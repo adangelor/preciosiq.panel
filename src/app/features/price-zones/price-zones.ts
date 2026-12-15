@@ -8,6 +8,7 @@ import { planGateErrorMessage } from '../../core/plan-gate';
 import { LoadingBarComponent } from '../../layout/loading-bar/loading-bar';
 import { AdvisorReportDialogComponent, AdvisorReportDialogData } from '../benchmark-dashboard/advisor-report-dialog';
 import { environment } from '../../../environments/environment';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 // BP-77 (14-oct-2026) -- ZONAS DE PRECIO.
 //
@@ -25,6 +26,7 @@ import { environment } from '../../../environments/environment';
   styleUrl: './price-zones.scss',
 })
 export class PriceZonesComponent implements OnInit {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly context = inject(BusinessContextService);
   private readonly advisor = inject(AdvisorService);
   private readonly dialog = inject(MatDialog);
@@ -163,13 +165,18 @@ export class PriceZonesComponent implements OnInit {
     });
   }
 
-  protected borrar(z: PriceZoneItem): void {
+  protected async borrar(z: PriceZoneItem): Promise<void> {
     const id = this.businessAccountId();
     if (id == null) return;
-    const costos = z.costosPropios > 0
-      ? `\n\nTambién se borran los costos que cargaste para esta zona (${z.costosPropios} productos): esas sucursales vuelven a usar los costos de toda la cuenta.`
-      : '';
-    if (!window.confirm(`¿Borrar la zona "${z.nombre}"? Sus sucursales quedan sueltas: cada una vuelve a tener su propio informe.${costos}`)) return;
+    if (!(await this.confirmar.pedir({
+      titulo: `¿Borrar la zona «${z.nombre}»?`,
+      detalle: 'Sus sucursales quedan sueltas: cada una vuelve a tener su propio informe.',
+      advertencia: z.costosPropios > 0
+        ? `También se borran los costos que cargaste para esta zona (${z.costosPropios} productos): esas sucursales vuelven a usar los costos de toda la cuenta.`
+        : undefined,
+      textoAccion: 'Borrar',
+      tono: 'danger',
+    }))) return;
     this.guardando.set(true);
     this.advisor.deletePriceZone(id, z.id).subscribe({
       next: (r) => {

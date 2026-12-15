@@ -6,6 +6,7 @@ import { TiendaMercadoPagoComponent } from './tienda-mercadopago';
 import { TiendaPedidosComponent } from './tienda-pedidos';
 import { ConexionMercadoPago, PedidoTienda } from '../../core/tienda';
 import { API } from './tienda-fixtures.spec';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 // BP-314 (7-dic-2026) -- cobrar con Mercado Pago: la tarjeta de Mi tienda y confirmar / cobrar en los pedidos.
 describe('Mercado Pago en la tienda (BP-314)', () => {
@@ -152,7 +153,7 @@ describe('Mercado Pago en la tienda (BP-314)', () => {
       .toContain('Lo pagás con Mercado Pago acá:');
   });
 
-  it('pagado: "Cancelar y devolver" en vez de "Cancelar", y avisa el medio', () => {
+  it('pagado: "Cancelar y devolver" en vez de "Cancelar", y avisa el medio', async () => {
     const p = pedido({
       estado: 'confirmado', totalConfirmado: 7000,
       cobro: { estado: 'pagado', monto: 7000, link: null, venceAtUtc: null, pagadoAtUtc: '2026-12-07T16:00:00Z', medio: 'credit_card', medioDetalle: 'visa', cuotas: 3, devueltoAtUtc: null },
@@ -163,8 +164,13 @@ describe('Mercado Pago en la tienda (BP-314)', () => {
     expect(texto(el.querySelector('.ped__pago'))).toContain('con tarjeta de crédito en 3 cuotas');
     expect(boton(el, 'Cancelar y devolver')).toBeTruthy();
     expect(Array.from(el.querySelectorAll('button')).some((b) => texto(b) === 'Cancelar')).toBeFalse();
-    spyOn(window, 'confirm').and.returnValue(true);
     boton(el, 'Cancelar y devolver')!.click();
+    // 15-dic: pregunta con la ventana del panel (antes, confirm() del navegador).
+    const preguntar = TestBed.inject(ConfirmarService);
+    expect(preguntar.pedido()?.titulo).toBe('¿Cancelar el pedido ABC234?');
+    expect(preguntar.pedido()?.advertencia).toBe('No se puede deshacer.');
+    preguntar.responder(true);
+    await f.whenStable();
     http.expectOne(`${API}/11/pedidos/ABC234/cancelar-y-devolver`).flush({ codigo: 'ABC234', estado: 'cancelado', cobro: 'devuelto' });
     http.expectOne((x) => x.url === `${API}/11/pedidos`).flush([]);
   });

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { AvisosService } from '../../core/avisos';
 import { EstadoCobro, EstadoPedido, PedidoTienda, TiendaService, detalleEnvio } from '../../core/tienda';
 import { PedidoChatComponent } from './pedido-chat';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 const enteros = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 const unidades = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
@@ -230,6 +231,7 @@ const MEDIO: Record<string, string> = {
   styleUrl: './tienda-pedidos.scss',
 })
 export class TiendaPedidosComponent implements OnInit, OnDestroy {
+  private readonly preguntar = inject(ConfirmarService);   // "confirmar" ya es confirmar el pedido
   private readonly tienda = inject(TiendaService);
 
   readonly tiendaId = input.required<number>();
@@ -456,9 +458,15 @@ export class TiendaPedidosComponent implements OnInit, OnDestroy {
     });
   }
 
-  protected cancelarYDevolver(p: PedidoTienda): void {
+  protected async cancelarYDevolver(p: PedidoTienda): Promise<void> {
     const monto = p.cobro ? pesos(p.cobro.monto) : '';
-    if (!confirm(`¿Cancelar el pedido ${p.codigo}? Se le devuelven ${monto} al cliente por Mercado Pago, desde tu cuenta. No se puede deshacer.`)) return;
+    if (!(await this.preguntar.pedir({
+      titulo: `¿Cancelar el pedido ${p.codigo}?`,
+      detalle: `Se le devuelven ${monto} al cliente por Mercado Pago, desde tu cuenta.`,
+      advertencia: 'No se puede deshacer.',
+      textoAccion: 'Cancelar y devolver',
+      tono: 'danger',
+    }))) return;
     this.guardando.set(true);
     this.cobroError.set(null);
     this.tienda.cancelarYDevolver(this.tiendaId(), p.codigo).subscribe({

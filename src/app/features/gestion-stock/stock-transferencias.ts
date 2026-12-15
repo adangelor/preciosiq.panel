@@ -7,6 +7,7 @@ import { StockService } from '../../core/stock';
 import { cantidad, diferencia } from '../../core/stock-form';
 import { EstadoDeTransferencia, StockSucursal, StockTransferencia } from '../../core/stock.models';
 import { ArticuloBuscadorComponent, ArticuloElegido } from './articulo-buscador';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 interface Renglon {
   codigo: string;
@@ -147,6 +148,7 @@ interface Renglon {
   styleUrls: ['../gestion/gestion.scss', './stock.scss'],
 })
 export class StockTransferenciasComponent implements OnInit {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly gestion = inject(GestionContextoService);
   private readonly api = inject(StockService);
 
@@ -299,10 +301,15 @@ export class StockTransferenciasComponent implements OnInit {
     });
   }
 
-  protected cancelar(t: StockTransferencia): void {
+  protected async cancelar(t: StockTransferencia): Promise<void> {
     const id = this.cuenta();
     if (id == null || this.trabajando()) return;
-    if (!confirm(`¿Cancelar la transferencia #${t.id}? Lo enviado vuelve al stock de ${t.desdeNombre}.`)) return;
+    if (!(await this.confirmar.pedir({
+      titulo: `¿Cancelar la transferencia #${t.id}?`,
+      detalle: `Lo enviado vuelve al stock de ${t.desdeNombre}.`,
+      textoAccion: 'Cancelar la transferencia',
+      tono: 'danger',
+    }))) return;
     this.trabajando.set(true);
     this.error.set(null);
     this.api.cancelarTransferencia(id, t.id).subscribe({

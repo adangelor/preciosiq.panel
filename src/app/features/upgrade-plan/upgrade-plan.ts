@@ -12,6 +12,7 @@ import {
   SubscriptionStatusResponse,
 } from '../../core/business-subscription.models';
 import { accionDeCobro, pagoDeLaUrl, pesos } from '../../core/cobro';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 // E10.4 -- pantalla de plan: plan actual + catalogo de planes. El gateo real (E10.2) vive en el backend -- esta
 // pantalla es solo la puerta de entrada visual, no la unica proteccion.
@@ -33,6 +34,7 @@ import { accionDeCobro, pagoDeLaUrl, pesos } from '../../core/cobro';
   styleUrl: './upgrade-plan.scss',
 })
 export class UpgradePlanComponent implements OnInit {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly subscriptionService = inject(BusinessSubscriptionService);
   private readonly context = inject(BusinessContextService);
   private readonly avisos = inject(AvisosCuentaService);
@@ -133,8 +135,13 @@ export class UpgradePlanComponent implements OnInit {
     this.accion('quedarme', (id) => this.subscriptionService.createCheckout(id, s.tier, s.billingCycle ?? 'monthly'));
   }
 
-  protected downgrade(): void {
-    if (!confirm('¿Pasar al plan Gratis? Si tenés un período pago, tu plan sigue hasta que vence y después pasa a Gratis. No se borra nada.')) return;
+  protected async downgrade(): Promise<void> {
+    if (!(await this.confirmar.pedir({
+      titulo: '¿Pasar al plan Gratis?',
+      detalle: 'Si tenés un período pago, tu plan sigue hasta que vence y después pasa a Gratis. No se borra nada.',
+      textoAccion: 'Pasar a Gratis',
+      tono: 'danger',
+    }))) return;
     this.accion('baja', (id) => this.subscriptionService.downgradeToFree(id));
   }
 

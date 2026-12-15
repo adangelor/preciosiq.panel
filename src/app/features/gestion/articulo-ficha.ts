@@ -7,6 +7,7 @@ import { avisoDeCodigo, margenDeRubro, mensajeDeError, numeroONull, opcionesDeRu
 import { ALICUOTAS_IVA, ArticuloFicha, ArticuloGuardarRequest, Proveedor, Rubro, TipoDeCodigo } from '../../core/articulos.models';
 import { GestionContextoService } from '../../core/gestion-contexto';
 import { LoadingBarComponent } from '../../layout/loading-bar/loading-bar';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 const ORIGENES: Record<string, string> = {
   csv: 'Planilla',
@@ -29,6 +30,7 @@ const ORIGENES: Record<string, string> = {
   styleUrl: './gestion.scss',
 })
 export class ArticuloFichaComponent implements OnInit {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly gestion = inject(GestionContextoService);
   private readonly api = inject(ArticulosService);
   private readonly route = inject(ActivatedRoute);
@@ -221,12 +223,17 @@ export class ArticuloFichaComponent implements OnInit {
     });
   }
 
-  protected alternarActivo(): void {
+  protected async alternarActivo(): Promise<void> {
     const cuenta = this.cuenta();
     const f = this.ficha();
     if (cuenta == null || !f) return;
     if (f.articulo.activo) {
-      if (!window.confirm('¿Desactivar este artículo? No se borra nada ni cambian sus precios en las sucursales.')) return;
+      if (!(await this.confirmar.pedir({
+        titulo: '¿Desactivar este artículo?',
+        detalle: 'No se borra nada ni cambian sus precios en las sucursales.',
+        textoAccion: 'Desactivar',
+        tono: 'danger',
+      }))) return;
       this.guardando.set(true);
       this.api.desactivar(cuenta, f.articulo.id).subscribe({
         next: () => { this.guardando.set(false); this.cargar(); this.aviso.set('Artículo desactivado.'); },

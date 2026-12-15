@@ -7,6 +7,7 @@ import { CsvImportService } from '../../core/csv-import';
 import { CsvImportBatch, CsvImportGroup, DeshacerVistaPrevia, RevisionAplicada, RevisionProductos } from '../../core/csv-import.models';
 import { BusinessContextService } from '../../core/business-context';
 import { PromosParaConfirmarComponent } from '../../shared/promos-para-confirmar/promos-para-confirmar';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 // BP-132 (16-oct-2026) -- una fila del historial: un lote suelto (carga a una sucursal, como siempre) o una carga
 // agrupada (zona / todas las sucursales) que se despliega con el lote de cada sucursal.
@@ -44,6 +45,7 @@ interface CatalogoPorConfirmar {
   styleUrl: './csv-import-history.scss',
 })
 export class CsvImportHistoryComponent implements OnInit {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly csvImportService = inject(CsvImportService);
   private readonly context = inject(BusinessContextService);
 
@@ -182,13 +184,14 @@ export class CsvImportHistoryComponent implements OnInit {
     });
   }
 
-  protected aplicarRevision(): void {
+  protected async aplicarRevision(): Promise<void> {
     const r = this.revision();
     if (!this.businessAccountId || !r || this.revisando()) return;
-    const ok = confirm(
-      `¿Corregir ${r.marcasARevisar} marca${r.marcasARevisar === 1 ? '' : 's'} y marcar ${r.eanDudosos} EAN dudoso${r.eanDudosos === 1 ? '' : 's'}? ` +
-        `Las marcas pasan a la que se lee en el nombre del producto, o quedan vacías. Se guarda un respaldo.`,
-    );
+    const ok = await this.confirmar.pedir({
+      titulo: `¿Corregir ${r.marcasARevisar} marca${r.marcasARevisar === 1 ? '' : 's'} y marcar ${r.eanDudosos} EAN dudoso${r.eanDudosos === 1 ? '' : 's'}?`,
+      detalle: 'Las marcas pasan a la que se lee en el nombre del producto, o quedan vacías. Se guarda un respaldo.',
+      textoAccion: 'Corregir',
+    });
     if (!ok) return;
     this.revisando.set(true);
     this.csvImportService.aplicarRevision(this.businessAccountId).subscribe({
@@ -329,9 +332,9 @@ export class CsvImportHistoryComponent implements OnInit {
     this.csvImportService
       .vistaPreviaDeshacerLote(batch.id, businessAccountId)
       .pipe(catchError(() => of(null)))
-      .subscribe((v) => {
-        const pregunta = `¿Deshacer esta importación (${batch.totalRows} filas, ${batch.branchName})?`;
-        if (!confirm(this.textoDeshacer(pregunta, v))) {
+      .subscribe(async (v) => {
+        const titulo = `¿Deshacer esta importación (${batch.totalRows} filas, ${batch.branchName})?`;
+        if (!(await this.confirmar.pedir({ titulo, ...this.textoDeshacer(v), textoAccion: 'Deshacer', tono: 'danger' }))) {
           this.undoingId.set(null);
           return;
         }
@@ -339,26 +342,32 @@ export class CsvImportHistoryComponent implements OnInit {
       });
   }
 
-  /** El texto de la confirmacion. Sin vista previa (backend viejo o error), el de siempre. */
-  private textoDeshacer(pregunta: string, v: DeshacerVistaPrevia | null): string {
+  /**
+   * El detalle de la confirmacion (15-dic: va a la ventana del panel; el titulo es la pregunta). Sin vista previa (backend
+   * viejo o error), el de siempre. Lo que se pierde (cambios posteriores) va en el aviso resaltado.
+   */
+  private textoDeshacer(v: DeshacerVistaPrevia | null): { detalle: string; advertencia: string } {
     if (!v) {
-      return (
-        `${pregunta} Se les va a restaurar el precio anterior a los productos actualizados, y se van a borrar ` +
-        `los productos que la carga creó de cero. Esto no se puede deshacer.`
-      );
+      return {
+        detalle:
+          'Se les va a restaurar el precio anterior a los productos actualizados, y se van a borrar los productos que la carga ' +
+          'creó de cero.',
+        advertencia: 'Esto no se puede deshacer.',
+      };
     }
     const n = (k: number, uno: string, varios: string) => `${k.toLocaleString('es-AR')} ${k === 1 ? uno : varios}`;
-    let t = `${pregunta}\n\n• ${n(v.aVolver, 'producto vuelve', 'productos vuelven')} al precio que tenían antes de esta carga.\n`;
-    if (v.altas > 0) t += `• Se borran ${n(v.altas, 'producto', 'productos')} que la carga dio de alta.\n`;
+    let detalle = `• ${n(v.aVolver, 'producto vuelve', 'productos vuelven')} al precio que tenían antes de esta carga.`;
+    if (v.altas > 0) detalle += `\n• Se borran ${n(v.altas, 'producto', 'productos')} que la carga dio de alta.`;
+    let advertencia = '';
     if (v.cambiaronDespues > 0) {
-      t +=
-        `\nOjo: ${n(v.cambiaronDespues, 'producto cambió', 'productos cambiaron')} después de esta carga ` +
+      advertencia =
+        `Ojo: ${n(v.cambiaronDespues, 'producto cambió', 'productos cambiaron')} después de esta carga ` +
         `(por otra carga, Formación de precios o Cargar precio). Deshacer ${v.cambiaronDespues === 1 ? 'lo vuelve' : 'los vuelve'} ` +
         `al precio de antes de esta carga y se pierde ese cambio.` +
         (v.ejemplos.length ? ` Por ejemplo: ${v.ejemplos.map((e) => e.trim().replace(/\.+$/, '')).join(', ')}.` : '') +
-        `\n`;
+        ' ';
     }
-    return t + `\nEsto no se puede deshacer.`;
+    return { detalle, advertencia: advertencia + 'Esto no se puede deshacer.' };
   }
 
   private deshacerLote(batch: CsvImportBatch, businessAccountId: number): void {
@@ -400,9 +409,9 @@ export class CsvImportHistoryComponent implements OnInit {
     this.csvImportService
       .vistaPreviaDeshacerGrupo(g.id, businessAccountId)
       .pipe(catchError(() => of(null)))
-      .subscribe((v) => {
-        const pregunta = `¿Deshacer esta carga (${g.totalRows} filas) en ${vigentes.join(', ')}?`;
-        if (!confirm(this.textoDeshacer(pregunta, v))) {
+      .subscribe(async (v) => {
+        const titulo = `¿Deshacer esta carga (${g.totalRows} filas) en ${vigentes.join(', ')}?`;
+        if (!(await this.confirmar.pedir({ titulo, ...this.textoDeshacer(v), textoAccion: 'Deshacer', tono: 'danger' }))) {
           this.undoingId.set(null);
           return;
         }

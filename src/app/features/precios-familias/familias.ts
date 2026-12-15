@@ -15,6 +15,7 @@ import {
   TipoFamilia,
 } from '../../core/familias';
 import { LoadingBarComponent } from '../../layout/loading-bar/loading-bar';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 interface MiembroEnEdicion {
   ean: string;
@@ -36,6 +37,7 @@ interface MiembroEnEdicion {
   styleUrls: ['../gestion/gestion.scss', './familias.scss'],
 })
 export class FamiliasPrecioComponent implements OnInit, OnDestroy {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly gestion = inject(GestionContextoService);
   private readonly api = inject(FamiliasService);
   private readonly productos = inject(BusinessPriceService);
@@ -167,7 +169,12 @@ export class FamiliasPrecioComponent implements OnInit, OnDestroy {
 
   // ================================================================== borrar
   protected async borrar(f: Familia): Promise<void> {
-    if (!confirm(`¿Borrar la familia «${f.nombre}»? Los precios no cambian: solo dejan de moverse juntos.`)) return;
+    if (!(await this.confirmar.pedir({
+      titulo: `¿Borrar la familia «${f.nombre}»?`,
+      detalle: 'Los precios no cambian: solo dejan de moverse juntos.',
+      textoAccion: 'Borrar',
+      tono: 'danger',
+    }))) return;
     try {
       await firstValueFrom(this.api.borrar(f.id, this.cuenta));
       this.aviso.set(`Se borró la familia «${f.nombre}».`);

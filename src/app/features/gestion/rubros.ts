@@ -5,6 +5,7 @@ import { destinosParaMover, margenDeRubro, mensajeDeError, numeroONull } from '.
 import { Rubro } from '../../core/articulos.models';
 import { GestionContextoService } from '../../core/gestion-contexto';
 import { LoadingBarComponent } from '../../layout/loading-bar/loading-bar';
+import { ConfirmarService } from '../../layout/confirmar/confirmar';
 
 // BP-178 (21-oct-2026) -- Gestión → Rubros. El árbol propio de la cadena, hasta 3 niveles, con el margen objetivo de
 // cada rubro (lo usa la formación de precios, BP-181). Un rubro sin margen hereda el de arriba: se muestra "30 %
@@ -17,6 +18,7 @@ import { LoadingBarComponent } from '../../layout/loading-bar/loading-bar';
   styleUrl: './gestion.scss',
 })
 export class RubrosComponent implements OnInit {
+  private readonly confirmar = inject(ConfirmarService);
   private readonly gestion = inject(GestionContextoService);
   private readonly api = inject(ArticulosService);
 
@@ -150,13 +152,18 @@ export class RubrosComponent implements OnInit {
       });
   }
 
-  protected borrar(r: Rubro): void {
+  protected async borrar(r: Rubro): Promise<void> {
     const id = this.cuenta();
     if (id == null) return;
-    const texto = r.articulos > 0
-      ? `«${r.nombre}» tiene ${r.articulos} artículos: se desactiva (no se borra) y los artículos conservan el rubro. ¿Seguimos?`
-      : `¿Borrar el rubro «${r.nombre}»? Si tiene subrubros desactivados, se desactiva en vez de borrarse.`;
-    if (!window.confirm(texto)) return;
+    const conArticulos = r.articulos > 0;
+    if (!(await this.confirmar.pedir({
+      titulo: conArticulos ? `¿Desactivar el rubro «${r.nombre}»?` : `¿Borrar el rubro «${r.nombre}»?`,
+      detalle: conArticulos
+        ? `Tiene ${r.articulos} artículo${r.articulos === 1 ? '' : 's'}: se desactiva (no se borra) y los artículos conservan el rubro.`
+        : 'Si tiene subrubros desactivados, se desactiva en vez de borrarse.',
+      textoAccion: conArticulos ? 'Desactivar' : 'Borrar',
+      tono: 'danger',
+    }))) return;
     this.guardando.set(true);
     this.error.set(null);
     this.api.borrarRubro(id, r.id).subscribe({
