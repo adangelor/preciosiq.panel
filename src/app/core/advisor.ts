@@ -64,8 +64,9 @@ export class AdvisorService {
     return this.http.delete<PriceZoneDeleteResponse>(`${this.baseUrl}/price-zones/${zoneId}`, { params: { businessAccountId } });
   }
 
-  submitFeedback(reportId: number, thumbsUp: boolean): Observable<{ ok: boolean }> {
-    return this.http.post<{ ok: boolean }>(`${this.baseUrl}/report/${reportId}/feedback`, { thumbsUp });
+  /** BP-298: el 👎 puede traer su por qué (motivos rápidos y/o texto); lo lee el equipo en el admin. */
+  submitFeedback(reportId: number, thumbsUp: boolean, motivos: string[] = [], texto: string | null = null): Observable<{ ok: boolean; queja?: boolean }> {
+    return this.http.post<{ ok: boolean; queja?: boolean }>(`${this.baseUrl}/report/${reportId}/feedback`, { thumbsUp, motivos, texto });
   }
 
   // ---- BP-347: lo que la cuenta le pide al Asesor (como BP-288 en DistribucionIQ) ----

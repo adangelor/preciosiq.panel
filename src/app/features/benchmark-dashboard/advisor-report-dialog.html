@@ -364,10 +364,14 @@
     </div>
 
     <div class="advisor-feedback no-print">
-      @if (feedbackSent() === null) {
+      @if (quejando() && feedbackSent() === null) {
+        <span class="hint">Contanos qué estuvo mal:</span>
+      } @else if (feedbackSent() === null) {
         <span class="hint">¿Te sirvió este informe?</span>
         <button type="button" class="feedback-button" (click)="sendFeedback(true)" aria-label="Me sirvió"><i class="fa-solid fa-thumbs-up" aria-hidden="true"></i></button>
         <button type="button" class="feedback-button" (click)="sendFeedback(false)" aria-label="No me sirvió"><i class="fa-solid fa-thumbs-down" aria-hidden="true"></i></button>
+      } @else if (feedbackSent() === false) {
+        <span class="hint">Gracias. Lo va a leer el equipo para mejorar el Asesor.</span>
       } @else {
         <span class="hint">¡Gracias por el feedback!</span>
       }
@@ -375,6 +379,13 @@
         <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Imprimir / Guardar PDF
       </button>
     </div>
+
+    <!-- BP-298: el 👎 con su por qué (lo lee el equipo; no cambia el próximo informe, eso es la caja de pedidos). -->
+    @if (quejando() && feedbackSent() === null) {
+      <div class="no-print">
+        <app-queja-del-informe [reportId]="r.reportId" (enviada)="feedbackSent.set(false); quejando.set(false)" (cancelada)="quejando.set(false)" />
+      </div>
+    }
 
     <!-- BP-347: lo que el comerciante le pide al Asesor para el próximo informe (como BP-288 en DistribucionIQ). -->
     <div class="no-print">

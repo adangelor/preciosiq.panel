@@ -6,6 +6,7 @@ import { AdvisorService } from '../../core/advisor';
 import { AdvisorReportResponse } from '../../core/advisor.models';
 import { planGateErrorMessage } from '../../core/plan-gate';
 import { PedidosAsesorComponent } from './pedidos-asesor';
+import { QuejaDelInformeComponent } from './queja-del-informe';
 
 // Asesor de Precios, fase 1 (21-ago-2026, PreciosIQ_Asesor_Spec.md P0.3) -- el
 // dialog que pide y muestra el informe. MatDialog por la misma razon que
@@ -43,7 +44,7 @@ export interface AdvisorReportDialogData {
 @Component({
   selector: 'app-advisor-report-dialog',
   standalone: true,
-  imports: [DecimalPipe, PedidosAsesorComponent],
+  imports: [DecimalPipe, PedidosAsesorComponent, QuejaDelInformeComponent],
   templateUrl: './advisor-report-dialog.html',
   styleUrl: './advisor-report-dialog.scss',
 })
@@ -65,6 +66,8 @@ export class AdvisorReportDialogComponent implements OnInit {
   /** Para columnas angostas: "Ref. zona" / "Ref. La Anonima". */
   protected readonly refCorta = computed(() => this.report()?.digest?.metadatos?.referenciaNombrada ?? 'zona');
   protected readonly feedbackSent = signal<boolean | null>(null); // true=me sirvio false=no me sirvio
+  /** BP-298 -- tocó 👎 y está escribiendo qué estuvo mal (todavía no se mandó nada). */
+  protected readonly quejando = signal(false);
   /**
    * BP-347 -- la cuenta agregó o sacó un pedido al Asesor: se ofrece pedir el informe de nuevo. Sin refresh: el backend ve
    * que cambiaron los pedidos y arma uno nuevo; si quedaron igual que antes, devuelve el de hoy.
@@ -91,6 +94,7 @@ export class AdvisorReportDialogComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set(null);
     this.feedbackSent.set(null);
+    this.quejando.set(false);
     this.pedidoCambiado.set(false);
 
     const de = this.data.priceZoneId != null ? { priceZoneId: this.data.priceZoneId } : { branchId: this.data.branchId ?? '' };
@@ -115,6 +119,11 @@ export class AdvisorReportDialogComponent implements OnInit {
   protected sendFeedback(thumbsUp: boolean): void {
     const r = this.report();
     if (!r || this.feedbackSent() !== null) return;
+    // BP-298 -- el 👎 pide el por qué antes de mandarse (QuejaDelInformeComponent manda el pulgar y la queja juntos).
+    if (!thumbsUp) {
+      this.quejando.set(true);
+      return;
+    }
     this.feedbackSent.set(thumbsUp);
     // Fire-and-forget: el voto no bloquea nada; si falla, no molestamos al usuario.
     this.advisorService.submitFeedback(r.reportId, thumbsUp).subscribe({ error: () => {} });
