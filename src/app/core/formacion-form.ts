@@ -20,6 +20,29 @@ export function precioFinal(
   return discriminaIva ? neto * (1 + ivaPct / 100) : neto;
 }
 
+/**
+ * La cuenta al revés de `precioFinal`: qué margen deja un precio de góndola (como MargenDelPrecio del servidor). Null si
+ * no hay con qué calcularlo.
+ */
+export function margenDelPrecio(
+  precio: number, costoNeto: number | null, costoConIva: number | null, ivaPct: number, impuestosInternosPct: number | null | undefined,
+  base: BaseMargen, discriminaIva: boolean,
+): number | null {
+  if (!(precio > 0) || costoNeto == null || !(costoNeto > 0)) return null;
+  const costo = discriminaIva ? costoNeto : costoConIva ?? costoNeto * (1 + ivaPct / 100);
+  const conInternos = costo * (1 + (impuestosInternosPct ?? 0) / 100);
+  const neto = discriminaIva ? precio / (1 + ivaPct / 100) : precio;
+  if (conInternos <= 0 || neto <= 0) return null;
+  const m = base === 'sobre_precio' ? (1 - conInternos / neto) * 100 : (neto / conInternos - 1) * 100;
+  return Math.round(m * 10) / 10;
+}
+
+/** Precio contra el actual, en % con un decimal (como DiferenciaPct del servidor). */
+export function diferenciaPct(precio: number | null, actual: number | null): number | null {
+  if (precio == null || actual == null || actual <= 0) return null;
+  return Math.round(((precio - actual) / actual) * 1000) / 10;
+}
+
 /** Al múltiplo, hacia arriba o al más cercano. "Termina en 9": de a 10 queda 1 abajo ($1.579); de a 100 o más, 10 abajo ($1.590). */
 export function redondear(precio: number, multiplo: number, modo: RedondeoModo, terminarEn9: boolean): number {
   const m = multiplo > 0 ? multiplo : 1;

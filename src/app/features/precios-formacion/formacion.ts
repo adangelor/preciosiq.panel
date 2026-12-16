@@ -14,8 +14,10 @@ import {
   AVISOS_FILTRO,
   PrecioElegido,
   competenciaTexto,
+  diferenciaPct,
   diferenciaTexto,
   filasExcelSugeridos,
+  margenDelPrecio,
   margenUsado,
   pesos,
   resumenDeAplicar,
@@ -305,6 +307,24 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
   }
 
   /** Se puede tildar si hay un precio (sugerido o escrito a mano) distinto del actual. */
+  /** La diferencia contra el actual con el precio a aplicar: si se corrigió a mano, la del precio corregido. */
+  protected difDe(i: SugeridoItem): number | null {
+    return this.editado(i) ? diferenciaPct(this.precioDe(i), i.precioActual) : i.diferenciaPct;
+  }
+
+  /** El margen que deja el precio corregido a mano (null si no se corrigió o no hay costo). */
+  protected margenEditado(i: SugeridoItem): number | null {
+    const d = this.datos();
+    const p = this.precioDe(i);
+    if (!this.editado(i) || !d || p == null) return null;
+    const discrimina = (d.condicionIva ?? 'ri') === 'ri';
+    return margenDelPrecio(p, i.costoNeto, i.costoConIva, i.ivaAlicuota, i.impuestosInternosPct, d.configuracion.baseMargen, discrimina);
+  }
+
+  protected pctTexto(n: number): string {
+    return `${n.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`;
+  }
+
   protected tildable(i: SugeridoItem): boolean {
     const p = this.precioDe(i);
     return p != null && p > 0 && p !== i.precioActual;

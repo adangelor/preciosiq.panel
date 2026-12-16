@@ -266,7 +266,12 @@
                   @if (i.costoDesde) { <div class="muted gestion__sub">desde {{ i.costoDesde.slice(8, 10) }}/{{ i.costoDesde.slice(5, 7) }}</div> }
                 </td>
                 <td class="formacion__margen">
-                  {{ margenUsado(i) }}
+                  @if (margenEditado(i) != null) {
+                    <strong [title]="'El margen que deja el precio corregido. La regla es ' + margenUsado(i) + '.'">{{ pctTexto(margenEditado(i)!) }} con este precio</strong>
+                    <div class="muted gestion__sub">regla: {{ margenUsado(i) }}</div>
+                  } @else {
+                    {{ margenUsado(i) }}
+                  }
                   <!-- BP-219 -- lo que de verdad quedó en los últimos 30 días; el detalle, en Margen real. -->
                   @if (i.margenReal != null) {
                     <div class="muted gestion__sub">
@@ -288,7 +293,7 @@
                            [attr.aria-label]="'Precio a aplicar de ' + i.descripcion" />
                   }
                 </td>
-                <td class="num" [class.formacion__sube]="(i.diferenciaPct ?? 0) > 0" [class.formacion__baja]="(i.diferenciaPct ?? 0) < 0">{{ diferenciaTexto(i.diferenciaPct) }}</td>
+                <td class="num" [class.formacion__sube]="(difDe(i) ?? 0) > 0" [class.formacion__baja]="(difDe(i) ?? 0) < 0">{{ diferenciaTexto(difDe(i)) }}</td>
                 <td>
                   @if (i.competencia && i.competencia.cadenas > 0) {
                     <span class="formacion__comp">{{ competenciaTexto(i.competencia) }}</span>

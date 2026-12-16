@@ -1,18 +1,41 @@
 @if (plotted().length > 0) {
   <div class="chart-wrap">
-    <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" [attr.width]="width" [attr.height]="height">
-      <path [attr.d]="pathD()" fill="none" stroke="#2e5aac" stroke-width="2" />
+    <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" role="img" aria-label="Evolución del precio">
+      <!-- líneas guía y precios del eje vertical -->
+      @for (m of marcasY(); track m.texto) {
+        <line class="grid" [attr.x1]="area.x0" [attr.x2]="area.x1" [attr.y1]="m.pos" [attr.y2]="m.pos" />
+        <text class="tick tick--y" [attr.x]="area.x0 - 8" [attr.y]="m.pos">{{ m.texto }}</text>
+      }
+      <!-- fechas del eje horizontal -->
+      @for (m of marcasX(); track $index) {
+        <line class="tick-line" [attr.x1]="m.pos" [attr.x2]="m.pos" [attr.y1]="area.y1" [attr.y2]="area.y1 + 4" />
+        <text class="tick tick--x" [attr.x]="m.pos" [attr.y]="area.y1 + 18">{{ m.texto }}</text>
+      }
+      <!-- ejes -->
+      <line class="axis" [attr.x1]="area.x0" [attr.x2]="area.x0" [attr.y1]="area.y0 - 6" [attr.y2]="area.y1" />
+      <line class="axis" [attr.x1]="area.x0" [attr.x2]="area.x1" [attr.y1]="area.y1" [attr.y2]="area.y1" />
+
+      <path class="serie" [attr.d]="pathD()" />
+
       @for (p of plotted(); track $index) {
-        <circle [attr.cx]="p.x" [attr.cy]="p.y" r="4" [attr.fill]="p.color">
-          <title>{{ p.date }} — ${{ p.price.toFixed(2) }} ({{ p.source }})</title>
-        </circle>
+        <g class="punto">
+          <circle [attr.cx]="p.x" [attr.cy]="p.y" r="6" [attr.fill]="p.color">
+            <title>{{ p.date }}: {{ pesos(p.price) }} ({{ p.source }})</title>
+          </circle>
+          @if (p.burbuja; as b) {
+            <g class="burbuja" [attr.transform]="'translate(' + b.x + ',' + b.y + ')'">
+              <rect [attr.width]="b.ancho" height="18" rx="9" [attr.stroke]="p.color" />
+              <text [attr.x]="b.ancho / 2" y="13">{{ b.texto }}</text>
+            </g>
+          }
+        </g>
       }
     </svg>
     <div class="chart-legend">
       <span class="legend-item"><i style="background:#8a8a8a"></i> SEPA</span>
       <span class="legend-item"><i style="background:#2e5aac"></i> Cargado por vos</span>
       <span class="legend-item"><i style="background:#d98a15"></i> Consenso de usuarios</span>
-      <span class="chart-range">${{ minPriceLabel() }} – ${{ maxPriceLabel() }}</span>
+      <span class="chart-range">{{ minPriceLabel() }} – {{ maxPriceLabel() }}</span>
     </div>
   </div>
 } @else {

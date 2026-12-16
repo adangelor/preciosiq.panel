@@ -62,6 +62,8 @@ export interface SugeridoItem {
   familia?: string | null;
   /** BP-219 -- el margen de lo cobrado en 30 días (caja o ventas cargadas), ponderado por unidades. */
   margenReal?: number | null;
+  /** Para recalcular el margen de un precio corregido a mano (16-dic). */
+  impuestosInternosPct?: number | null;
 }
 
 export interface SugeridosResumen {

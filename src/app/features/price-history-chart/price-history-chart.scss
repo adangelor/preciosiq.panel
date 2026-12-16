@@ -3,9 +3,60 @@
 }
 
 svg {
+  display: block;
   width: 100%;
   height: auto;
-  max-width: 640px;
+  max-width: 680px;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--border-soft, #e6e6e6);
+  stroke-width: 1;
+}
+
+.axis,
+.tick-line {
+  stroke: var(--text-3, #888);
+  stroke-width: 1;
+}
+
+.tick {
+  fill: var(--text-2, #555);
+  font-size: 11px;
+}
+
+.tick--y {
+  text-anchor: end;
+  dominant-baseline: middle;
+}
+
+.tick--x {
+  text-anchor: middle;
+}
+
+.serie {
+  fill: none;
+  stroke: #2e5aac;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.punto circle {
+  stroke: var(--bg-card, #fff);
+  stroke-width: 2;
+}
+
+.burbuja rect {
+  fill: var(--bg-card, #fff);
+  stroke-width: 1.5;
+}
+
+.burbuja text {
+  fill: var(--text, #222);
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
 }
 
 .chart-legend {
