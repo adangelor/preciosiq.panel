@@ -4,6 +4,26 @@
   font-family: inherit;
 }
 
+.hint {
+  color: var(--text-2);
+}
+
+// BP-427: el bloque "Contra la inflación" debajo del gráfico.
+.contra-inflacion {
+  margin: 1rem 0 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--border-strong);
+  background: var(--bg-elevated);
+
+  p {
+    margin: 0 0 0.35rem;
+  }
+
+  .chico {
+    font-size: 0.82rem;
+  }
+}
+
 .subtitle {
   color: var(--text-2);
   margin-bottom: 1.5rem;

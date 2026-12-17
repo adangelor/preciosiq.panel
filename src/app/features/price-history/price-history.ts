@@ -1,8 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PriceHistoryService } from '../../core/price-history';
-import { PriceHistoryPoint } from '../../core/price-history.models';
+import { ContraInflacion, PriceHistoryPoint } from '../../core/price-history.models';
 import { PriceHistoryChartComponent } from '../price-history-chart/price-history-chart';
 import { planGateErrorMessage } from '../../core/plan-gate';
 import { BusinessContextService } from '../../core/business-context';
@@ -17,7 +18,7 @@ import { BranchListItem } from '../../core/business-account.models';
 @Component({
   selector: 'app-price-history',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, PriceHistoryChartComponent],
+  imports: [ReactiveFormsModule, RouterLink, PriceHistoryChartComponent, DecimalPipe],
   templateUrl: './price-history.html',
   styleUrl: './price-history.scss',
 })
@@ -55,6 +56,26 @@ export class PriceHistoryComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly points = signal<PriceHistoryPoint[] | null>(null);
+  /** BP-427: tu precio contra la inflación y el dólar en la misma ventana. */
+  protected readonly contra = signal<ContraInflacion | null>(null);
+  protected readonly diasBuscados = signal(0);
+
+  protected abs(v: number): number {
+    return Math.abs(v);
+  }
+
+  /** "2026-10" -> "octubre de 2026". */
+  protected mesIpc(ym: string): string {
+    const [a, m] = ym.split('-').map(Number);
+    if (!a || !m) return ym;
+    return new Date(a, m - 1, 1).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  }
+
+  /** "2026-09-18" -> "18/09/2026". */
+  protected fecha(iso: string): string {
+    const [a, m, d] = iso.split('-');
+    return a && m && d ? `${d}/${m}/${a}` : iso;
+  }
 
   // E9.3 -- badge de texto explicito con el origen del ultimo precio (el chart ya
   // codifica el origen por color/tooltip por punto, esto es un resumen legible sin
@@ -95,9 +116,12 @@ export class PriceHistoryComponent implements OnInit {
       next: (response) => {
         this.loading.set(false);
         this.points.set(response.points);
+        this.contra.set(response.contraInflacion ?? null);
+        this.diasBuscados.set(days);
       },
       error: (err) => {
         this.loading.set(false);
+        this.contra.set(null);
         this.errorMessage.set(planGateErrorMessage(err) ?? err?.error?.error ?? 'No se pudo cargar el historial.');
       },
     });

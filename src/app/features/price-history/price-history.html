@@ -56,6 +56,42 @@
       <div class="chart-container">
         <app-price-history-chart [points]="p" />
       </div>
+
+      <!-- BP-427: tu precio contra la inflación y el dólar -->
+      @if (contra(); as ci) {
+        <div class="contra-inflacion">
+          <p>
+            <strong>Contra la inflación.</strong>
+            Desde el {{ fecha(ci.desde) }}, tu precio
+            @if (ci.precioPct === 0) { no cambió } @else { {{ ci.precioPct > 0 ? 'subió' : 'bajó' }} {{ abs(ci.precioPct) | number: '1.0-1' : 'es-AR' }} % }
+            (de ${{ ci.precioDesde | number: '1.0-0' : 'es-AR' }} a ${{ ci.precioHasta | number: '1.0-0' : 'es-AR' }})
+            y la inflación fue de {{ ci.inflacionPct | number: '1.0-1' : 'es-AR' }} %.
+            @if (abs(ci.enPesosDeHoyPct) < 1) {
+              En pesos de hoy está <strong>igual</strong>.
+            } @else {
+              En pesos de hoy está <strong>{{ abs(ci.enPesosDeHoyPct) | number: '1.0-1' : 'es-AR' }} % más
+              {{ ci.enPesosDeHoyPct < 0 ? 'barato' : 'caro' }}</strong>: si hubiera seguido a la inflación, hoy estaría en
+              ${{ ci.precioSiInflacion | number: '1.0-0' : 'es-AR' }}.
+            }
+          </p>
+          @if (ci.dolarPct != null && ci.usdDesde != null && ci.usdHasta != null) {
+            <p class="hint">
+              El dólar oficial {{ ci.dolarPct >= 0 ? 'subió' : 'bajó' }} {{ abs(ci.dolarPct) | number: '1.0-1' : 'es-AR' }} %:
+              en dólares, tu precio pasó de u$s {{ ci.usdDesde | number: '1.2-2' : 'es-AR' }} a
+              u$s {{ ci.usdHasta | number: '1.2-2' : 'es-AR' }}@if (ci.usdPct != null) { ({{ ci.usdPct > 0 ? '+' : '' }}{{ ci.usdPct | number: '1.0-1' : 'es-AR' }} %)}.
+            </p>
+          }
+          <p class="hint chico">
+            @if (ci.inflacionEstimada) {
+              Inflación estimada: el INDEC publicó hasta {{ mesIpc(ci.ultimoMesIpc) }}; lo que sigue se calcula con la
+              variación de ese mes y se corrige cuando sale el dato.
+            }
+            La inflación es el IPC nacional del INDEC y el dólar, el oficial del BCRA (Comunicación A 3500).
+          </p>
+        </div>
+      } @else if (p.length === 0) {
+        <p class="hint">Tu precio no cambió en estos {{ diasBuscados() }} días, así que no hay contra qué comparar la inflación.</p>
+      }
     }
   }
 </div>
