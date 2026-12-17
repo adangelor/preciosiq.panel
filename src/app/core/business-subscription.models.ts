@@ -76,6 +76,8 @@ export interface SubscriptionStatusResponse {
   hasAlertas?: boolean;
   /** BP-395 -- el asistente dentro del panel (Avanzado y Cadena, con la prueba). Un backend viejo no lo manda: no se monta. */
   hasAsistente?: boolean;
+  /** BP-428 -- "Conectá tu IA" (solo Cadena, con la prueba). Un backend viejo no lo manda: el menú no lo marca. */
+  hasConectorIa?: boolean;
 }
 
 // BP-196 (22-oct-2026) -- espejo de EstadoCobroDto / CobroPendienteDto (Services/Cobro/CobroService.cs).

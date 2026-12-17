@@ -367,6 +367,13 @@ export const routes: Routes = [
         title: 'PreciosIQ — Tu perfil',
       },
       {
+        // BP-428 bloque 1 (17-dic-2026) -- "Conectá tu IA": claves para que Claude, Claude Code o Cursor consulten
+        // buscaprecios.online/mcp en nombre de la cuenta. Solo Cadena; las maneja el administrador.
+        path: 'conecta-tu-ia',
+        loadComponent: () => import('./features/conecta-tu-ia/conecta-tu-ia').then((m) => m.ConectaTuIaComponent),
+        title: 'PreciosIQ — Conectá tu IA',
+      },
+      {
         path: 'perfil/cambiar-contrasena',
         loadComponent: () =>
           import('./features/change-password/change-password').then((m) => m.ChangePasswordComponent),

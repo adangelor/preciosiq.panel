@@ -448,6 +448,19 @@
             <span class="shell__link-text">Usuarios</span>
           </a>
         </li>
+        <!-- BP-428 (17-dic-2026) -- claves para conectar Claude, Claude Code o Cursor (solo Cadena). -->
+        <li>
+          <a
+            class="shell__link"
+            routerLink="/conecta-tu-ia"
+            routerLinkActive="shell__link--active"
+            [attr.title]="iconsOnly() ? 'Conectá tu IA' : null"
+          >
+            <mat-icon>smart_toy</mat-icon>
+            <span class="shell__link-text">Conectá tu IA
+              @if (faltaConectorIa()) { <span class="shell__plan-tag" title="Con el plan Cadena">Cadena</span> }</span>
+          </a>
+        </li>
         <li>
           <a
             class="shell__link"

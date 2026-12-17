@@ -1,0 +1,170 @@
+<div class="api card--page">
+  <header class="api__header">
+    <h1>Conectá tu IA</h1>
+    <p class="subtitle">
+      Preguntale a Claude, Claude Code o Cursor por los precios de la competencia, con los datos de PreciosIQ. Cargás una clave
+      de tu cuenta una vez y la IA consulta sola. Solo lectura.
+    </p>
+  </header>
+
+  @if (cargando()) {
+    <p class="hint"><mat-spinner diameter="20"></mat-spinner> Cargando…</p>
+  } @else if (!businessAccountId()) {
+    <p class="form-error">No encontramos tu cuenta. Recargá la página.</p>
+  } @else {
+    @if (error()) {
+      <p class="form-error">{{ error() }}</p>
+    }
+
+    @if (!habilitada()) {
+      <section class="api__card api__card--candado">
+        <mat-icon>lock</mat-icon>
+        <div>
+          <h2>Viene con el plan Cadena</h2>
+          <p>Tu plan actual es {{ plan() }}. Con Cadena creás una clave y le preguntás a tu IA por precios y cadenas sin salir de la charla.</p>
+          <a mat-flat-button color="primary" routerLink="/plan">Ver los planes</a>
+        </div>
+      </section>
+    } @else if (!esAdministrador()) {
+      <section class="api__card">
+        <h2>Las claves las maneja el administrador</h2>
+        <p>Tu cuenta tiene Conectá tu IA. Pedile una clave al administrador de {{ razonSocial() }}: la crea en esta misma pantalla.</p>
+      </section>
+    } @else {
+      @if (nueva(); as clave) {
+        <section class="api__card api__card--nueva">
+          <h2><mat-icon>key</mat-icon> Tu clave nueva</h2>
+          <p><strong>Copiala ahora: no se vuelve a mostrar.</strong> Si la perdés, revocala y creá otra.</p>
+          <div class="api__clave">
+            <code>{{ clave }}</code>
+            <button mat-stroked-button type="button" (click)="copiar(clave, 'clave')">
+              <mat-icon>content_copy</mat-icon> {{ copiado() === 'clave' ? 'Copiada' : 'Copiar' }}
+            </button>
+          </div>
+          <p class="hint">Abajo, en "Cómo conectarla", los pasos ya traen esta clave.</p>
+          <button mat-button type="button" (click)="nueva.set(null)">Ya la guardé</button>
+        </section>
+      }
+
+      <section class="api__card">
+        <h2>Tus claves</h2>
+        <form class="api__crear" (ngSubmit)="crear()">
+          <mat-form-field appearance="outline" class="api__nombre">
+            <mat-label>Nombre de la clave</mat-label>
+            <input matInput maxlength="80" [ngModel]="nombre()" (ngModelChange)="nombre.set($event)" name="nombre" placeholder="Claude de compras" />
+            <mat-hint>Para reconocerla: quién la usa y en qué IA.</mat-hint>
+          </mat-form-field>
+          <button mat-flat-button color="primary" type="submit" [disabled]="creando() || activas() >= maximo()">
+            {{ creando() ? 'Creando…' : 'Crear clave' }}
+          </button>
+        </form>
+        @if (activas() >= maximo()) {
+          <p class="hint">Llegaste a {{ maximo() }} claves activas. Revocá alguna para crear otra.</p>
+        }
+
+        @if (claves().length === 0) {
+          <p class="hint">Todavía no creaste ninguna clave.</p>
+        } @else {
+          <table class="api__tabla">
+            <thead>
+              <tr><th>Nombre</th><th>Clave</th><th>La creó</th><th>Creada</th><th>Último uso</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (c of claves(); track c.id) {
+                <tr [class.revocada]="c.revocadaAtUtc">
+                  <td>{{ c.nombre }}</td>
+                  <td><code>{{ c.prefijo }}…</code></td>
+                  <td>{{ c.creadaPor }}</td>
+                  <td>{{ c.creadaAtUtc | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ c.ultimoUsoAtUtc ? (c.ultimoUsoAtUtc | date: 'dd/MM/yyyy HH:mm') : 'Nunca' }}</td>
+                  <td class="api__acciones">
+                    @if (c.revocadaAtUtc) {
+                      <span class="hint">Revocada el {{ c.revocadaAtUtc | date: 'dd/MM/yyyy' }}</span>
+                    } @else if (confirmandoRevocar() === c.id) {
+                      <span>¿Seguro? Deja de andar en un minuto.</span>
+                      <button mat-button color="warn" type="button" (click)="revocar(c)">Sí, revocar</button>
+                      <button mat-button type="button" (click)="confirmandoRevocar.set(null)">No</button>
+                    } @else {
+                      <button mat-button color="warn" type="button" (click)="confirmandoRevocar.set(c.id)">Revocar</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        <p class="hint">
+          La clave es de la cuenta y de solo lectura: con ella no se puede cargar ni borrar nada. Si quien la creó deja la cuenta,
+          deja de andar. Cada clave tiene un tope de consultas por minuto y por día.
+        </p>
+      </section>
+    }
+
+    <section class="api__card">
+      <h2>Qué le podés preguntar</h2>
+      <ul>
+        <li>Dónde está más barato un producto cerca de una localidad, cadena por cadena.</li>
+        <li>Cómo viene su precio en los últimos 30 días, contra la inflación y el dólar, y si conviene comprarlo hoy.</li>
+        <li>Las ofertas de la zona y los descuentos bancarios del día.</li>
+      </ul>
+      <p class="hint">Próximamente: los datos de tu panel (tus sucursales contra la competencia, alertas, margen y lo que hoy le preguntás al asistente).</p>
+    </section>
+
+    <section class="api__card">
+      <h2>Cómo conectarla</h2>
+      <div class="api__clave">
+        <code>{{ url() }}</code>
+        <button mat-stroked-button type="button" (click)="copiar(url(), 'url')">
+          <mat-icon>content_copy</mat-icon> {{ copiado() === 'url' ? 'Copiada' : 'Copiar la dirección' }}
+        </button>
+      </div>
+      <nav class="tabs" aria-label="IA">
+        @for (c of clientes; track c.id) {
+          <button type="button" class="tabs__tab" [class.tabs__tab--activa]="cliente() === c.id"
+                  [attr.aria-pressed]="cliente() === c.id" (click)="cliente.set(c.id)">{{ c.nombre }}</button>
+        }
+      </nav>
+
+      <div class="api__herramienta">
+        @switch (cliente()) {
+          @case ('claude') {
+            <ol class="api__pasos">
+              <li>En Claude: <strong>Configuración → Conectores → Agregar conector personalizado</strong>.</li>
+              <li>Nombre: <strong>Buscaprecios</strong>. URL: la dirección de arriba.</li>
+              <li>En <strong>Avanzado → Request headers</strong>, agregá uno: a la izquierda <code>Authorization</code>, a la derecha:</li>
+            </ol>
+            <div class="api__codigo">
+              <pre>{{ header() }}</pre>
+              <button mat-stroked-button type="button" (click)="copiar(header(), 'header')">
+                <mat-icon>content_copy</mat-icon> {{ copiado() === 'header' ? 'Copiado' : 'Copiar' }}
+              </button>
+            </div>
+            <p class="hint">Después, en una charla nueva, preguntale por ejemplo: "¿dónde está más barato el aceite Natura de 1,5 litros en Rosario?".</p>
+          }
+          @case ('claudecode') {
+            <p>En la terminal:</p>
+            <div class="api__codigo">
+              <pre>{{ comandoClaudeCode() }}</pre>
+              <button mat-stroked-button type="button" (click)="copiar(comandoClaudeCode(), 'cc')">
+                <mat-icon>content_copy</mat-icon> {{ copiado() === 'cc' ? 'Copiado' : 'Copiar' }}
+              </button>
+            </div>
+          }
+          @case ('cursor') {
+            <p>En <code>.cursor/mcp.json</code> (del proyecto) o <code>~/.cursor/mcp.json</code> (para todos):</p>
+            <div class="api__codigo">
+              <pre>{{ jsonCursor() }}</pre>
+              <button mat-stroked-button type="button" (click)="copiar(jsonCursor(), 'cursor')">
+                <mat-icon>content_copy</mat-icon> {{ copiado() === 'cursor' ? 'Copiado' : 'Copiar' }}
+              </button>
+            </div>
+            <p class="hint">Sirve igual para otras IA que aceptan conectores MCP con headers.</p>
+          }
+          @case ('chatgpt') {
+            <p>ChatGPT todavía no: solo acepta conectores que inician sesión, y lo estamos preparando. Mientras tanto, usá Claude.</p>
+          }
+        }
+      </div>
+    </section>
+  }
+</div>

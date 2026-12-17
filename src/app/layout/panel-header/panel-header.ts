@@ -87,6 +87,8 @@ export class PanelHeaderComponent implements OnInit, OnDestroy {
   /** BP-226 -- "Tareas a sucursales" aparece con más de una sucursal (decisión F); sin el plan Cadena, con la etiqueta. */
   protected readonly muestraTareas = computed(() => (this.planStatus()?.currentBranchCount ?? 0) > 1);
   protected readonly faltaTareas = computed(() => this.planStatus()?.hasTareasSucursales === false);
+  /** BP-428 -- "Conectá tu IA" (solo Cadena): sin el plan, con la etiqueta. */
+  protected readonly faltaConectorIa = computed(() => this.planStatus()?.hasConectorIa === false);
 
   /**
    * BP-226 bloque 7 (9-nov-2026) -- el globito de las tareas: al Encargado, lo que le falta responder; a la casa central,
