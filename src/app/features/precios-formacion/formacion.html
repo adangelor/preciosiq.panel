@@ -2,7 +2,8 @@
   <h1>Formación de precios</h1>
   <p class="subtitle">
     El precio sugerido de cada artículo es su costo más el margen (el del artículo, el de su rubro o el de tu cuenta),
-    redondeado. Al lado, lo que cobra la competencia de la zona. Tildá los que quieras mover, corregí el sugerido si
+    redondeado, o el que sale de tu regla contra la competencia ("5 % más barato que Carrefour"). Al lado, lo que cobra
+    la competencia de la zona. Tildá los que quieras mover, corregí el sugerido si
     hace falta y aplicalos: quedan como una carga más en <a routerLink="/precios/importaciones">Importaciones</a>, desde
     donde se deshacen.
   </p>
@@ -56,6 +57,132 @@
         </select>
       }
     </fieldset>
+
+    <!-- ---------------------------------------------------------------- BP-434: cómo sale el sugerido -->
+    @if (datos(); as d) {
+      <div class="formacion__modo">
+        <span>
+          <strong>El sugerido sale:</strong>
+          @if (d.configuracion.modo === 'competencia' && d.configuracion.regla) {
+            {{ textoDeRegla(d.configuracion.regla) }}.
+          } @else {
+            por costo y margen.
+          }
+        </span>
+        <button type="button" class="btn btn--ghost btn--small" (click)="reglaAbierta.set(!reglaAbierta())" [attr.aria-expanded]="reglaAbierta()">
+          <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> {{ reglaAbierta() ? 'Cerrar' : 'Cambiar' }}
+        </button>
+      </div>
+      @if (reglaAbierta()) {
+        <section class="gestion__seccion formacion__regla">
+          <h2>¿Cómo sale el precio sugerido?</h2>
+          <div class="formacion__regla-modos" role="radiogroup" aria-label="Cómo sale el sugerido">
+            <label class="gestion__check">
+              <input type="radio" name="modoSugerido" [checked]="modoEdit() === 'costo'" (change)="onModo('costo')" />
+              Por costo y margen
+            </label>
+            <label class="gestion__check">
+              <input type="radio" name="modoSugerido" [checked]="modoEdit() === 'competencia'" (change)="onModo('competencia')"
+                     [disabled]="!d.configuracion.reglaDisponible" />
+              Contra la competencia
+            </label>
+            @if (!d.configuracion.reglaDisponible) {
+              <span class="muted">(todavía no está disponible en tu cuenta)</span>
+            }
+          </div>
+
+          @if (modoEdit() === 'competencia') {
+            @if (cadenasCerca().length === 0) {
+              <p class="alert alert--warning"><span>No hay cadenas con precios cerca de este destino: elegí otra sucursal o un radio más grande.</span></p>
+            }
+            <div class="gestion__fila-form formacion__regla-fila">
+              @if (sentido() !== 'igual') {
+                <label>
+                  Porcentaje
+                  <input type="text" inputmode="decimal" class="formacion__pct" [value]="reglaPct()" (input)="reglaPct.set(valorDe($event))" />
+                </label>
+              }
+              <label>
+                &nbsp;
+                <select (change)="onSentido($event)" aria-label="Más barato, igual o más caro">
+                  <option value="menos" [selected]="sentido() === 'menos'">% más barato que</option>
+                  <option value="igual" [selected]="sentido() === 'igual'">Igual a</option>
+                  <option value="mas" [selected]="sentido() === 'mas'">% más caro que</option>
+                </select>
+              </label>
+              <label>
+                Cadena
+                <select (change)="baseClave.set(valorDe($event))" aria-label="Contra qué cadena">
+                  <optgroup label="Cadenas cerca">
+                    @for (o of opcionesDeCadena(); track o.clave) { <option [value]="o.clave" [selected]="o.clave === baseClave()">{{ o.etiqueta }}</option> }
+                  </optgroup>
+                  @if (opcionesDeBandera().length > 0) {
+                    <optgroup label="Una sola bandera">
+                      @for (o of opcionesDeBandera(); track o.clave) { <option [value]="o.clave" [selected]="o.clave === baseClave()">{{ o.etiqueta }}</option> }
+                    </optgroup>
+                  }
+                  <optgroup label="Todas">
+                    <option value="mas_barata" [selected]="baseClave() === 'mas_barata'">La más barata de cerca</option>
+                    <option value="promedio" [selected]="baseClave() === 'promedio'">El promedio de cerca</option>
+                  </optgroup>
+                </select>
+              </label>
+              <label>
+                Cadenas a
+                <select (change)="radioEdit.set(+valorDe($event))" aria-label="Radio">
+                  @for (r of RADIOS; track r) { <option [value]="r" [selected]="r === radioEdit()">{{ r / 1000 }} km</option> }
+                </select>
+              </label>
+            </div>
+
+            @for (t of topesEdit(); track $index; let k = $index) {
+              <div class="gestion__fila-form formacion__regla-fila">
+                <label>
+                  Siempre que
+                  <select (change)="cambiarTope(k, { tipo: $any(valorDe($event)) })" aria-label="Tipo de tope">
+                    <option value="no_mas_caro" [selected]="t.tipo === 'no_mas_caro'">no quede más caro que</option>
+                    <option value="no_mas_barato" [selected]="t.tipo === 'no_mas_barato'">no quede más barato que</option>
+                  </select>
+                </label>
+                <label>
+                  Cadena
+                  <select (change)="cambiarTope(k, { clave: valorDe($event) })" aria-label="Cadena del tope">
+                    <optgroup label="Cadenas cerca">
+                      @for (o of opcionesDeCadena(); track o.clave) { <option [value]="o.clave" [selected]="o.clave === t.clave">{{ o.etiqueta }}</option> }
+                    </optgroup>
+                    @if (opcionesDeBandera().length > 0) {
+                      <optgroup label="Una sola bandera">
+                        @for (o of opcionesDeBandera(); track o.clave) { <option [value]="o.clave" [selected]="o.clave === t.clave">{{ o.etiqueta }}</option> }
+                      </optgroup>
+                    }
+                    <optgroup label="Todas">
+                      <option value="mas_barata" [selected]="t.clave === 'mas_barata'">La más barata de cerca</option>
+                      <option value="promedio" [selected]="t.clave === 'promedio'">El promedio de cerca</option>
+                    </optgroup>
+                  </select>
+                </label>
+                <button type="button" class="btn btn--ghost btn--small" (click)="sacarTope(k)" [attr.aria-label]="'Sacar el tope ' + (k + 1)">Sacar</button>
+              </div>
+            }
+            @if (topesEdit().length < 5) {
+              <p><button type="button" class="link-btn" (click)="agregarTope()">+ Agregar un tope ("siempre que no quede más caro que…")</button></p>
+            }
+
+            <p class="formacion__regla-texto" aria-live="polite">{{ reglaTexto() }}</p>
+            <p class="muted gestion__ayuda">
+              El precio de una cadena es el de su sucursal más barata en el radio. Si la cadena de tu regla no tiene el
+              producto cerca, queda el de costo y margen. Si el precio queda debajo de tu costo, lo marcamos en rojo y
+              aplicarlo te pide confirmación. El redondeo es el de tu configuración, sin pasarte de la cadena.
+            </p>
+          }
+          @if (errorRegla()) { <p class="alert alert--danger">{{ errorRegla() }}</p> }
+          <div class="gestion__acciones">
+            <button type="button" class="btn" (click)="guardarRegla()" [disabled]="guardandoRegla()">{{ guardandoRegla() ? 'Guardando…' : 'Guardar y recalcular' }}</button>
+            <button type="button" class="btn btn--ghost" (click)="reglaAbierta.set(false)" [disabled]="guardandoRegla()">Cancelar</button>
+          </div>
+        </section>
+      }
+    }
 
     <div class="gestion__barra">
       <button type="button" class="btn btn--ghost" (click)="abrirAjuste()" [attr.aria-expanded]="ajusteAbierto()">
@@ -208,6 +335,14 @@
         · {{ num(d.resumen.cambian) }} cambian ({{ num(d.resumen.suben) }} suben, {{ num(d.resumen.bajan) }} bajan)
         @if (d.total > d.pageSize) { — página {{ d.page }} de {{ paginas() }} }
       </p>
+      @if ((d.debajoDelCosto ?? 0) > 0) {
+        <p class="alert alert--danger">
+          <span>
+            <strong>{{ num(d.debajoDelCosto!) }} {{ d.debajoDelCosto === 1 ? 'sugerido queda' : 'sugeridos quedan' }} debajo del costo:</strong>
+            con ese precio perdés plata en cada venta. <button type="button" class="link-btn" (click)="elegirAviso('debajo_costo')">Ver cuáles</button>
+          </span>
+        </p>
+      }
 
       <!-- barra de selección -->
       <div class="formacion__seleccion">
@@ -225,10 +360,31 @@
           <span>
             Vas a cambiar <strong>{{ num(resumen().total) }}</strong> {{ resumen().total === 1 ? 'precio' : 'precios' }} en
             <strong>{{ d.destino }}</strong>. {{ resumenTexto(resumen()) }}
+            @if (elegidosDebajo() > 0) {
+              <strong class="formacion__error">{{ num(elegidosDebajo()) }} {{ elegidosDebajo() === 1 ? 'queda' : 'quedan' }} debajo del costo.</strong>
+            }
           </span>
           <span class="gestion__acciones">
-            <button type="button" class="btn" (click)="aplicar()" [disabled]="aplicando()">{{ aplicando() ? 'Aplicando…' : 'Sí, aplicar' }}</button>
+            <button type="button" class="btn" (click)="aplicar(false)" [disabled]="aplicando()">{{ aplicando() ? 'Aplicando…' : 'Sí, aplicar' }}</button>
             <button type="button" class="btn btn--ghost" (click)="confirmando.set(false)" [disabled]="aplicando()">Cancelar</button>
+          </span>
+        </div>
+      }
+      <!-- BP-434: el servidor frenó el aplicar porque hay precios debajo del costo -->
+      @if (debajoDelCosto(); as dc) {
+        <div class="alert alert--danger formacion__confirmar" role="alertdialog" aria-label="Precios debajo del costo">
+          <span>
+            <strong>{{ dc.error }}</strong>
+            <ul class="formacion__debajo">
+              @for (x of dc.lista.slice(0, 10); track x.ean) {
+                <li>{{ x.descripcion }}: {{ pesos(x.precio) }}, te cuesta {{ pesos(x.costoEnGondola) }} ({{ pesos(x.precio - x.costoEnGondola) }} por unidad)</li>
+              }
+              @if (dc.cantidad > 10) { <li>y {{ num(dc.cantidad - 10) }} más.</li> }
+            </ul>
+          </span>
+          <span class="gestion__acciones">
+            <button type="button" class="btn btn--danger" (click)="aplicar(true)" [disabled]="aplicando()">{{ aplicando() ? 'Aplicando…' : 'Aplicar igual, perdiendo plata' }}</button>
+            <button type="button" class="btn btn--ghost" (click)="debajoDelCosto.set(null)" [disabled]="aplicando()">Volver a revisar</button>
           </span>
         </div>
       }
@@ -267,8 +423,11 @@
                 </td>
                 <td class="formacion__margen">
                   @if (margenEditado(i) != null) {
-                    <strong [title]="'El margen que deja el precio corregido. La regla es ' + margenUsado(i) + '.'">{{ pctTexto(margenEditado(i)!) }} con este precio</strong>
-                    <div class="muted gestion__sub">regla: {{ margenUsado(i) }}</div>
+                    <strong [class.formacion__error]="margenEditado(i)! < 0"
+                            [title]="editado(i) ? 'El margen que deja el precio corregido. El de costo y margen es ' + margenUsado(i) + '.' : 'El margen que deja el precio de tu regla contra la competencia.'">{{ pctTexto(margenEditado(i)!) }} con este precio</strong>
+                    @if (editado(i)) { <div class="muted gestion__sub">regla: {{ margenUsado(i) }}</div> }
+                  } @else if (porRegla(i)) {
+                    <span class="muted">sin costo</span>
                   } @else {
                     {{ margenUsado(i) }}
                   }
@@ -285,13 +444,18 @@
                 </td>
                 <td class="num">
                   @if (i.sugerido == null && !editado(i)) {
-                    <span class="pill pill--neutral" [title]="AVISOS.sin_costo.ayuda">sin costo</span>
+                    <span class="pill pill--neutral" [title]="i.regla ?? AVISOS.sin_costo.ayuda">{{ i.regla ? 'sin sugerido' : 'sin costo' }}</span>
                   } @else {
                     <input type="text" inputmode="decimal" class="formacion__precio" [class.formacion__precio--editado]="editado(i)"
+                           [class.formacion__precio--debajo]="debajo(i)"
                            [value]="precioDe(i)" (change)="onEditar(i, $event)"
                            [title]="editado(i) ? 'Corregido a mano (el sugerido era ' + pesos(i.sugerido) + '). Borralo para volver al sugerido.' : 'Podés corregirlo'"
                            [attr.aria-label]="'Precio a aplicar de ' + i.descripcion" />
                   }
+                  @if (debajo(i)) {
+                    <div class="formacion__error gestion__sub" [title]="AVISOS.debajo_costo.ayuda">te cuesta {{ pesos(i.costoEnGondola) }}</div>
+                  }
+                  @if (i.regla) { <div class="muted gestion__sub formacion__regla-fila-texto">{{ i.regla }}</div> }
                 </td>
                 <td class="num" [class.formacion__sube]="(difDe(i) ?? 0) > 0" [class.formacion__baja]="(difDe(i) ?? 0) < 0">{{ diferenciaTexto(difDe(i)) }}</td>
                 <td>

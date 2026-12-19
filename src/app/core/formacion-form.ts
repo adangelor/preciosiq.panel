@@ -1,4 +1,7 @@
-import { Aviso, BaseMargen, CartelItem, Competencia, ConfiguracionDePrecios, RedondeoModo, SugeridoItem } from './formacion.models';
+import {
+  Aviso, BaseMargen, CadenaCerca, CartelItem, Competencia, ConfiguracionDePrecios, RedondeoModo, ReferenciaDeRegla, ReglaCompetencia,
+  SugeridoItem,
+} from './formacion.models';
 import { texto as textoDePromo, vistaPrevia as vistaPreviaDePromo } from './promo-calculator';
 
 // BP-181 (21-oct-2026) -- lo que la formación de precios y los carteles muestran y calculan, en funciones puras (con spec).
@@ -109,10 +112,13 @@ export const AVISOS: Record<Aviso, AvisoInfo> = {
   sin_costo: { texto: 'Sin costo', clase: 'pill--neutral', ayuda: 'Sin costo cargado no hay precio sugerido. Cargalo en la ficha del artículo o por planilla.' },
   // BP-209: el dato, sin adjetivos (el proveedor quizás entrega en el local, da crédito o vende por unidad).
   mayorista: { texto: 'Arriba del mayorista', clase: 'pill--info', ayuda: 'Tu costo está 10 % o más arriba del precio por unidad de un mayorista a menos de 50 km (sin IVA contra sin IVA).' },
+  // BP-434
+  debajo_costo: { texto: 'Debajo del costo', clase: 'pill--danger', ayuda: 'Con este precio perdés plata en cada venta: queda debajo de lo que te cuesta puesto en la góndola.' },
+  sin_base: { texto: 'Sin la referencia', clase: 'pill--neutral', ayuda: 'La referencia de tu regla no lo tiene cerca: el sugerido sale por costo y margen.' },
 };
 
 /** Los avisos que se pueden elegir como filtro, en orden. */
-export const AVISOS_FILTRO: Aviso[] = ['caro', 'dejas_margen', 'testigo', 'renegociar', 'dudosa', 'mayorista', 'sin_costo'];
+export const AVISOS_FILTRO: Aviso[] = ['debajo_costo', 'caro', 'dejas_margen', 'testigo', 'renegociar', 'dudosa', 'mayorista', 'sin_base', 'sin_costo'];
 
 export interface PrecioElegido {
   item: SugeridoItem;
@@ -180,7 +186,8 @@ export function filasExcelSugeridos(items: SugeridoItem[]): Record<string, strin
     'Competencia referencia': i.competencia?.referencia ?? null,
     'Competencia máximo': i.competencia?.maximo ?? null,
     'Cadenas': i.competencia?.cadenas ?? null,
-    'Avisos': i.avisos.map((a) => AVISOS[a].texto).join(', ') || null,
+    'Avisos': i.avisos.map((a) => AVISOS[a]?.texto ?? a).join(', ') || null,
+    'Regla': i.regla ?? null,
   }));
 }
 
@@ -287,4 +294,52 @@ export function enHojas<T>(items: T[], porHoja: number): T[][] {
   const hojas: T[][] = [];
   for (let i = 0; i < items.length; i += porHoja) hojas.push(items.slice(i, i + porHoja));
   return hojas;
+}
+
+// ------------------------------------------------------------------ BP-434: la regla contra la competencia
+/** "Carrefour", "Carrefour Express", "la más barata de cerca", "el promedio de cerca". */
+export function nombreDeReferencia(r: ReferenciaDeRegla): string {
+  switch (r.tipo) {
+    case 'mas_barata': return 'la más barata de cerca';
+    case 'promedio': return 'el promedio de cerca';
+    case 'cadena': return r.cadena ?? '';
+    default: return r.nombre || `la bandera ${r.commerceId}-${r.bannerId}`;
+  }
+}
+
+/** "10 % más barato que Carrefour, sin quedar más caro que Vea (cadenas a 3 km)". */
+export function textoDeRegla(r: ReglaCompetencia): string {
+  const pct = Math.abs(r.pct).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  const base = nombreDeReferencia(r.base);
+  let t = r.pct === 0 ? `Igual a ${base}` : r.pct < 0 ? `${pct} % más barato que ${base}` : `${pct} % más caro que ${base}`;
+  for (const tope of r.topes ?? []) {
+    const n = nombreDeReferencia(tope.referencia);
+    t += tope.tipo === 'no_mas_caro' ? `, sin quedar más caro que ${n}` : `, sin quedar más barato que ${n}`;
+  }
+  const km = r.radio / 1000;
+  return `${t} (cadenas a ${km.toLocaleString('es-AR', { maximumFractionDigits: 1 })} km)`;
+}
+
+/** Para los <select>: "mas_barata", "promedio", "cadena:Carrefour", "bandera:10:3". */
+export function claveDeReferencia(r: ReferenciaDeRegla): string {
+  switch (r.tipo) {
+    case 'cadena': return `cadena:${r.cadena ?? ''}`;
+    case 'bandera': return `bandera:${r.commerceId}:${r.bannerId}`;
+    default: return r.tipo;
+  }
+}
+
+export function referenciaDeClave(clave: string, cadenas: CadenaCerca[]): ReferenciaDeRegla | null {
+  if (clave === 'mas_barata' || clave === 'promedio') return { tipo: clave };
+  if (clave.startsWith('cadena:')) {
+    const c = clave.slice(7);
+    return c ? { tipo: 'cadena', cadena: c } : null;
+  }
+  if (clave.startsWith('bandera:')) {
+    const [, commerceId, bannerId] = clave.split(':');
+    if (!commerceId || !bannerId) return null;
+    const b = cadenas.flatMap((x) => x.banderas).find((x) => x.commerceId === commerceId && x.bannerId === bannerId);
+    return { tipo: 'bandera', commerceId, bannerId, nombre: b?.nombre ?? null };
+  }
+  return null;
 }

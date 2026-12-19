@@ -112,3 +112,17 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// BP-434 -- cómo sale el sugerido y la regla contra la competencia
+.formacion__modo {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;
+  margin: 0.75rem 0; padding: 0.6rem 0.9rem; border-radius: 8px; background: var(--primary-soft); border: 1px solid var(--border);
+}
+.formacion__regla-modos { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; margin-bottom: 0.75rem; }
+.formacion__regla-fila { align-items: end; }
+.formacion__regla-texto { font-weight: 600; font-size: 1.05rem; margin: 0.75rem 0 0.25rem; }
+.formacion__regla-fila-texto { max-width: 16rem; white-space: normal; text-align: right; }
+.formacion__precio.formacion__precio--debajo { border-color: var(--danger) !important; color: var(--danger); font-weight: 700; }
+.formacion__debajo { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+// Dentro de la alerta roja el texto hereda el rojo: el botón rojo lo necesita blanco.
+.formacion__confirmar .btn.btn--danger { color: var(--text-inverse); }

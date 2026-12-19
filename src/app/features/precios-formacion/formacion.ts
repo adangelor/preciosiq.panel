@@ -13,23 +13,32 @@ import {
   AVISOS,
   AVISOS_FILTRO,
   PrecioElegido,
+  claveDeReferencia,
   competenciaTexto,
   diferenciaPct,
   diferenciaTexto,
   filasExcelSugeridos,
   margenDelPrecio,
   margenUsado,
+  nombreDeReferencia,
   pesos,
+  referenciaDeClave,
   resumenDeAplicar,
   resumenTexto,
+  textoDeRegla,
 } from '../../core/formacion-form';
 import {
   AjusteDeCostosResponse,
   AplicarPreciosResponse,
   Aviso,
+  CadenaCerca,
+  DebajoDelCosto,
   DestinoDePrecios,
+  ModoSugerido,
+  ReglaCompetencia,
   SugeridoItem,
   SugeridosResponse,
+  TopeDeRegla,
 } from '../../core/formacion.models';
 import { GestionContextoService } from '../../core/gestion-contexto';
 import { LoadingBarComponent } from '../../layout/loading-bar/loading-bar';
@@ -113,6 +122,51 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
   protected readonly ajusteError = signal<string | null>(null);
 
   protected readonly exportando = signal(false);
+
+  // ---- BP-434: cómo sale el sugerido (costo y margen, o la regla contra la competencia)
+  protected readonly reglaAbierta = signal(false);
+  protected readonly modoEdit = signal<ModoSugerido>('costo');
+  protected readonly sentido = signal<'menos' | 'igual' | 'mas'>('menos');
+  protected readonly reglaPct = signal('10');
+  protected readonly baseClave = signal('');
+  protected readonly topesEdit = signal<{ tipo: TopeDeRegla['tipo']; clave: string }[]>([]);
+  protected readonly radioEdit = signal(3000);
+  protected readonly guardandoRegla = signal(false);
+  protected readonly errorRegla = signal<string | null>(null);
+  private reglaLeida = false;
+  protected readonly RADIOS = [1000, 2000, 3000, 5000, 10000];
+  /** Las cadenas cerca, más la de la regla guardada si en este destino no aparece (así el select la muestra). */
+  protected readonly cadenasCerca = computed<CadenaCerca[]>(() => this.datos()?.cadenasCerca ?? []);
+  /** La regla de lo que hay en el formulario, o el error. */
+  protected readonly reglaArmada = computed<{ r: ReglaCompetencia } | { error: string }>(() => {
+    const base = referenciaDeClave(this.baseClave(), this.cadenasCerca());
+    if (!base) return { error: 'Elegí contra qué cadena se compara.' };
+    let pct = 0;
+    if (this.sentido() !== 'igual') {
+      const n = numeroONull(this.reglaPct());
+      if (n == null || n <= 0 || n > (this.sentido() === 'menos' ? 90 : 500)) return { error: 'Escribí el porcentaje (por ejemplo 5).' };
+      pct = this.sentido() === 'menos' ? -n : n;
+    }
+    const topes: TopeDeRegla[] = [];
+    for (const t of this.topesEdit()) {
+      const ref = referenciaDeClave(t.clave, this.cadenasCerca());
+      if (!ref) return { error: 'Elegí la cadena de cada tope (o sacalo).' };
+      topes.push({ tipo: t.tipo, referencia: ref, pct: 0 });
+    }
+    return { r: { base, pct, topes, radio: this.radioEdit() } };
+  });
+  protected readonly reglaTexto = computed(() => {
+    const a = this.reglaArmada();
+    return 'error' in a ? a.error : textoDeRegla(a.r);
+  });
+
+  // ---- BP-434: debajo del costo (lo dice el servidor al aplicar)
+  protected readonly debajoDelCosto = signal<{ lista: DebajoDelCosto[]; cantidad: number; error: string } | null>(null);
+  /** Los tildados que quedan debajo del costo con el precio a aplicar (aviso antes de confirmar). */
+  protected readonly elegidosDebajo = computed(() =>
+    this.preciosElegidos().filter((f) => f.item.costoEnGondola != null && f.precio < f.item.costoEnGondola).length);
+  protected readonly textoDeRegla = textoDeRegla;
+  protected readonly nombreDeReferencia = nombreDeReferencia;
 
   protected readonly AVISOS = AVISOS;
   protected readonly AVISOS_FILTRO = AVISOS_FILTRO;
@@ -247,6 +301,7 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
       next: (r) => {
         this.cargando.set(false);
         this.datos.set(r);
+        if (!this.reglaLeida) this.ponerRegla(r);
       },
       error: (err) => {
         this.cargando.set(false);
@@ -312,17 +367,31 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
     return this.editado(i) ? diferenciaPct(this.precioDe(i), i.precioActual) : i.diferenciaPct;
   }
 
-  /** El margen que deja el precio corregido a mano (null si no se corrigió o no hay costo). */
+  /** BP-434: el sugerido salió de la regla contra la competencia (no de costo + margen). */
+  protected porRegla(i: SugeridoItem): boolean {
+    return !!i.regla && !i.avisos.includes('sin_base') && i.sugerido != null;
+  }
+
+  /**
+   * El margen que deja el precio a aplicar cuando no es el de costo + margen: corregido a mano o salido de la regla contra la
+   * competencia (null si no, o si no hay costo).
+   */
   protected margenEditado(i: SugeridoItem): number | null {
     const d = this.datos();
     const p = this.precioDe(i);
-    if (!this.editado(i) || !d || p == null) return null;
+    if (!(this.editado(i) || this.porRegla(i)) || !d || p == null) return null;
     const discrimina = (d.condicionIva ?? 'ri') === 'ri';
     return margenDelPrecio(p, i.costoNeto, i.costoConIva, i.ivaAlicuota, i.impuestosInternosPct, d.configuracion.baseMargen, discrimina);
   }
 
   protected pctTexto(n: number): string {
     return `${n.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`;
+  }
+
+  /** BP-434: el precio a aplicar queda debajo de lo que cuesta en la góndola. */
+  protected debajo(i: SugeridoItem): boolean {
+    const p = this.precioDe(i);
+    return p != null && i.costoEnGondola != null && p < i.costoEnGondola;
   }
 
   protected tildable(i: SugeridoItem): boolean {
@@ -378,10 +447,12 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
   // ------------------------------------------------------------------ aplicar
   protected pedirConfirmacion(): void {
     if (this.cantidadElegidos() === 0) return;
+    this.debajoDelCosto.set(null);
     this.confirmando.set(true);
   }
 
-  protected aplicar(): void {
+  /** BP-434: la primera vez sin confirmar lo de debajo del costo; si el servidor lo frena, se muestra en rojo y se confirma. */
+  protected aplicar(confirmarDebajoDelCosto = false): void {
     const id = this.cuenta();
     const d = this.destino();
     if (id == null || !d || this.aplicando()) return;
@@ -389,10 +460,11 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
     if (filas.length === 0) return;
     this.aplicando.set(true);
     this.error.set(null);
-    this.api.aplicar(id, d, filas).subscribe({
+    this.api.aplicar(id, d, filas, confirmarDebajoDelCosto).subscribe({
       next: (r) => {
         this.aplicando.set(false);
         this.confirmando.set(false);
+        this.debajoDelCosto.set(null);
         this.aplicado.set(r);
         this.articulosAplicados.set(Math.min(filas.length, r.aplicados));
         this.limpiarSeleccion();
@@ -400,6 +472,12 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.aplicando.set(false);
+        const cuerpo = err?.error as { debajoDelCosto?: DebajoDelCosto[]; cantidad?: number; error?: string } | null;
+        if (err?.status === 409 && cuerpo?.debajoDelCosto) {
+          this.confirmando.set(false);
+          this.debajoDelCosto.set({ lista: cuerpo.debajoDelCosto, cantidad: cuerpo.cantidad ?? cuerpo.debajoDelCosto.length, error: cuerpo.error ?? '' });
+          return;
+        }
         this.error.set(mensajeDeError(err, 'No pudimos aplicar los precios. No se cambió nada; probá de nuevo.'));
       },
     });
@@ -408,6 +486,110 @@ export class FormacionPreciosComponent implements OnInit, OnDestroy {
   /** Los query params de /precios/carteles para lo recién aplicado. */
   protected cartelesDeLoAplicado(r: AplicarPreciosResponse): Record<string, number> {
     return r.groupId != null ? { groupId: r.groupId } : { batchId: r.batchId };
+  }
+
+  // ------------------------------------------------------------------ BP-434: la regla contra la competencia
+  private ponerRegla(r: SugeridosResponse): void {
+    this.reglaLeida = true;
+    const c = r.configuracion;
+    this.modoEdit.set(c.modo === 'competencia' && c.regla ? 'competencia' : 'costo');
+    const regla = c.regla;
+    if (!regla) {
+      // Sin regla guardada: arranca con la cadena que más productos tiene cerca, 5 % más barato.
+      const primera = r.cadenasCerca?.[0];
+      this.baseClave.set(primera ? `cadena:${primera.cadena}` : 'mas_barata');
+      this.sentido.set('menos');
+      this.reglaPct.set('5');
+      this.topesEdit.set([]);
+      this.radioEdit.set(3000);
+      return;
+    }
+    this.baseClave.set(claveDeReferencia(regla.base));
+    this.sentido.set(regla.pct === 0 ? 'igual' : regla.pct < 0 ? 'menos' : 'mas');
+    this.reglaPct.set(regla.pct === 0 ? '5' : Math.abs(regla.pct).toLocaleString('es-AR', { maximumFractionDigits: 2, useGrouping: false }));
+    this.topesEdit.set((regla.topes ?? []).map((t) => ({ tipo: t.tipo, clave: claveDeReferencia(t.referencia) })));
+    this.radioEdit.set(regla.radio || 3000);
+  }
+
+  /** Las opciones de cadenas para los select: las de cerca, más las que use la regla guardada y acá no estén. */
+  protected opcionesDeCadena(): { clave: string; etiqueta: string }[] {
+    const out: { clave: string; etiqueta: string }[] = [];
+    for (const c of this.cadenasCerca()) {
+      out.push({ clave: `cadena:${c.cadena}`, etiqueta: `${c.cadena} (${c.productos.toLocaleString('es-AR')} productos)` });
+    }
+    const regla = this.datos()?.configuracion.regla;
+    const usadas = regla ? [regla.base, ...(regla.topes ?? []).map((t) => t.referencia)] : [];
+    for (const u of usadas) {
+      const k = claveDeReferencia(u);
+      if (u.tipo === 'cadena' && !out.some((o) => o.clave === k)) out.push({ clave: k, etiqueta: `${u.cadena} (no aparece cerca)` });
+    }
+    return out;
+  }
+
+  /** Las banderas sueltas, solo de las cadenas con más de una (Carrefour Express, Carrefour Market…). */
+  protected opcionesDeBandera(): { clave: string; etiqueta: string }[] {
+    return this.cadenasCerca()
+      .filter((c) => c.banderas.length > 1)
+      .flatMap((c) => c.banderas.map((b) => ({ clave: `bandera:${b.commerceId}:${b.bannerId}`, etiqueta: `${b.nombre} (${c.cadena})` })));
+  }
+
+  protected onModo(m: ModoSugerido): void {
+    this.modoEdit.set(m);
+    this.errorRegla.set(null);
+  }
+
+  protected onSentido(e: Event): void {
+    this.sentido.set((e.target as HTMLSelectElement).value as 'menos' | 'igual' | 'mas');
+  }
+
+  protected agregarTope(): void {
+    if (this.topesEdit().length >= 5) return;
+    const otra = this.cadenasCerca().find((c) => `cadena:${c.cadena}` !== this.baseClave());
+    this.topesEdit.set([...this.topesEdit(), { tipo: 'no_mas_caro', clave: otra ? `cadena:${otra.cadena}` : 'promedio' }]);
+  }
+
+  protected cambiarTope(i: number, cambio: Partial<{ tipo: TopeDeRegla['tipo']; clave: string }>): void {
+    this.topesEdit.set(this.topesEdit().map((t, k) => (k === i ? { ...t, ...cambio } : t)));
+  }
+
+  protected sacarTope(i: number): void {
+    this.topesEdit.set(this.topesEdit().filter((_, k) => k !== i));
+  }
+
+  protected valorDe(e: Event): string {
+    return (e.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  protected guardarRegla(): void {
+    const id = this.cuenta();
+    const d = this.datos();
+    if (id == null || !d || this.guardandoRegla()) return;
+    const armada = this.reglaArmada();
+    if (this.modoEdit() === 'competencia' && 'error' in armada) {
+      this.errorRegla.set(armada.error);
+      return;
+    }
+    const c = d.configuracion;
+    this.guardandoRegla.set(true);
+    this.errorRegla.set(null);
+    this.api.guardarConfiguracion(id, {
+      margenDefaultPct: c.margenDefaultPct, baseMargen: c.baseMargen, redondeoMultiplo: c.redondeoMultiplo,
+      redondeoModo: c.redondeoModo, terminarEn9: c.terminarEn9, avisoCompetenciaPct: c.avisoCompetenciaPct,
+      modo: this.modoEdit(),
+      regla: 'error' in armada ? (c.regla ?? null) : armada.r,
+    }).subscribe({
+      next: () => {
+        this.guardandoRegla.set(false);
+        this.reglaAbierta.set(false);
+        this.limpiarSeleccion();
+        this.reglaLeida = false;
+        this.recargarDesdeElPrincipio();
+      },
+      error: (err) => {
+        this.guardandoRegla.set(false);
+        this.errorRegla.set(mensajeDeError(err, 'No pudimos guardar la regla. Probá de nuevo.'));
+      },
+    });
   }
 
   // ------------------------------------------------------------------ ajuste de costos

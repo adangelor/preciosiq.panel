@@ -4,7 +4,41 @@ export type BaseMargen = 'sobre_costo' | 'sobre_precio';
 export type RedondeoModo = 'arriba' | 'cercano';
 import { MayoristaCerca } from './mayoristas.models';
 
-export type Aviso = 'caro' | 'dejas_margen' | 'testigo' | 'renegociar' | 'dudosa' | 'sin_costo' | 'mayorista';
+export type Aviso = 'caro' | 'dejas_margen' | 'testigo' | 'renegociar' | 'dudosa' | 'sin_costo' | 'mayorista'
+  | 'debajo_costo' | 'sin_base';
+
+// ------------------------------------------------------------------ BP-434: la regla contra la competencia
+export type ModoSugerido = 'costo' | 'competencia';
+
+/** Contra qué se compara: una cadena (todas sus banderas: la más barata), una bandera, la más barata de cerca o el promedio. */
+export interface ReferenciaDeRegla {
+  tipo: 'cadena' | 'bandera' | 'mas_barata' | 'promedio';
+  cadena?: string | null;
+  commerceId?: string | null;
+  bannerId?: string | null;
+  nombre?: string | null;
+}
+
+export interface TopeDeRegla {
+  tipo: 'no_mas_caro' | 'no_mas_barato';
+  referencia: ReferenciaDeRegla;
+  /** −2 = 2 % abajo de esa referencia. */
+  pct: number;
+}
+
+/** El precio = la referencia base corrida pct % (−10 = 10 % más barato), después los topes en orden. */
+export interface ReglaCompetencia {
+  base: ReferenciaDeRegla;
+  pct: number;
+  topes: TopeDeRegla[];
+  /** Metros alrededor de cada sucursal. */
+  radio: number;
+}
+
+export interface BanderaCerca { commerceId: string; bannerId: string; nombre: string; productos: number; }
+export interface CadenaCerca { cadena: string; productos: number; banderas: BanderaCerca[]; }
+
+export interface DebajoDelCosto { ean: string; descripcion: string; precio: number; costoEnGondola: number; }
 
 export interface ConfiguracionDePrecios {
   margenDefaultPct: number;
@@ -15,6 +49,10 @@ export interface ConfiguracionDePrecios {
   avisoCompetenciaPct: number;
   /** false = son los valores por defecto (la cuenta nunca la guardó). */
   guardada: boolean;
+  /** BP-434: cómo sale el sugerido. Sin el script del servidor, solo "costo". */
+  modo?: ModoSugerido;
+  regla?: ReglaCompetencia | null;
+  reglaDisponible?: boolean;
 }
 
 export interface Competencia {
@@ -64,6 +102,10 @@ export interface SugeridoItem {
   margenReal?: number | null;
   /** Para recalcular el margen de un precio corregido a mano (16-dic). */
   impuestosInternosPct?: number | null;
+  /** BP-434: con la regla contra la competencia, cómo se llegó al sugerido. */
+  regla?: string | null;
+  /** BP-434: lo que cuesta puesto en la góndola (con IVA si corresponde): debajo se pierde plata. */
+  costoEnGondola?: number | null;
 }
 
 export interface SugeridosResumen {
@@ -89,6 +131,9 @@ export interface SugeridosResponse {
   /** BP-207: con qué condición frente al IVA se calculó, y si se supuso inscripto por falta de dato. */
   condicionIva?: 'ri' | 'mono' | 'exento';
   condicionIvaSupuesta?: boolean;
+  /** BP-434: las cadenas con precio cerca (para armar la regla) y cuántos sugeridos quedan debajo del costo. */
+  cadenasCerca?: CadenaCerca[];
+  debajoDelCosto?: number;
 }
 
 /** A quién se le forman los precios: exactamente uno. */

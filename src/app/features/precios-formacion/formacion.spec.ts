@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 import { BusinessContextService } from '../../core/business-context';
 import {
   AVISOS,
+  claveDeReferencia,
   ejemploDeConfiguracion,
   enHojas,
   precioFinal,
@@ -15,11 +16,13 @@ import {
   presentacionTexto,
   promoDelCartel,
   redondear,
+  referenciaDeClave,
   referenciaDelCartel,
   resumenDeAplicar,
   resumenTexto,
   sinImpuestosDelCartel,
   tamanoDelPrecio,
+  textoDeRegla,
 } from '../../core/formacion-form';
 import { CartelesResponse, SugeridoItem, SugeridosResponse } from '../../core/formacion.models';
 import { GestionContexto, GestionContextoService } from '../../core/gestion-contexto';
@@ -323,5 +326,42 @@ describe('Carteles de góndola (BP-181)', () => {
     expect(carteles[1].querySelector('.cartel__promo')!.textContent).toBe('3x2');
     // Con un grupo, se elige de qué sucursal son los precios.
     expect(el.querySelectorAll('select')[0].textContent).toContain('Prueba Norte');
+  });
+});
+
+// BP-434 (19-dic-2026) -- la regla contra la competencia: el texto y las claves de los select.
+describe('Formación de precios: la regla contra la competencia', () => {
+  const cadenas = [
+    { cadena: 'Carrefour', productos: 900, banderas: [
+      { commerceId: '10', bannerId: '1', nombre: 'Hipermercado Carrefour', productos: 500 },
+      { commerceId: '10', bannerId: '3', nombre: 'Express', productos: 400 },
+    ] },
+    { cadena: 'Vea', productos: 300, banderas: [{ commerceId: '9', bannerId: '1', nombre: 'Vea', productos: 300 }] },
+  ];
+
+  it('el ejemplo de Andrés, en palabras', () => {
+    expect(textoDeRegla({
+      base: { tipo: 'cadena', cadena: 'Carrefour' }, pct: -10,
+      topes: [{ tipo: 'no_mas_caro', referencia: { tipo: 'cadena', cadena: 'Vea' }, pct: 0 }], radio: 3000,
+    })).toBe('10 % más barato que Carrefour, sin quedar más caro que Vea (cadenas a 3 km)');
+    expect(textoDeRegla({ base: { tipo: 'promedio' }, pct: 0, topes: [], radio: 1500 }))
+      .toBe('Igual a el promedio de cerca (cadenas a 1,5 km)');
+    expect(textoDeRegla({ base: { tipo: 'mas_barata' }, pct: 2.5, topes: [], radio: 5000 }))
+      .toBe('2,5 % más caro que la más barata de cerca (cadenas a 5 km)');
+  });
+
+  it('las claves de los select van y vuelven', () => {
+    expect(referenciaDeClave('cadena:Carrefour', cadenas)).toEqual({ tipo: 'cadena', cadena: 'Carrefour' });
+    expect(referenciaDeClave('bandera:10:3', cadenas)).toEqual({ tipo: 'bandera', commerceId: '10', bannerId: '3', nombre: 'Express' });
+    expect(referenciaDeClave('promedio', cadenas)).toEqual({ tipo: 'promedio' });
+    expect(referenciaDeClave('cadena:', cadenas)).toBeNull();
+    expect(referenciaDeClave('cualquiera', cadenas)).toBeNull();
+    expect(claveDeReferencia({ tipo: 'bandera', commerceId: '10', bannerId: '3' })).toBe('bandera:10:3');
+    expect(claveDeReferencia({ tipo: 'cadena', cadena: 'Vea' })).toBe('cadena:Vea');
+  });
+
+  it('los avisos nuevos tienen texto y el de debajo del costo va en rojo', () => {
+    expect(AVISOS.debajo_costo.clase).toBe('pill--danger');
+    expect(AVISOS.sin_base.texto).toBeTruthy();
   });
 });

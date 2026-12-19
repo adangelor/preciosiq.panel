@@ -41,13 +41,20 @@ export class FormacionService {
     return this.http.get<SugeridosResponse>(`${this.baseUrl}/sugeridos`, { params });
   }
 
-  aplicar(businessAccountId: number, destino: DestinoDePrecios, filas: { ean: string; precio: number }[]): Observable<AplicarPreciosResponse> {
+  /**
+   * BP-434: con `confirmarDebajoDelCosto` false, si algún precio queda debajo del costo el servidor contesta 409 con la lista
+   * (`error.debajoDelCosto`) y no aplica nada; con true, aplica igual.
+   */
+  aplicar(
+    businessAccountId: number, destino: DestinoDePrecios, filas: { ean: string; precio: number }[], confirmarDebajoDelCosto = false,
+  ): Observable<AplicarPreciosResponse> {
     return this.http.post<AplicarPreciosResponse>(`${this.baseUrl}/aplicar`, {
       businessAccountId,
       branchId: destino.tipo === 'sucursal' ? destino.branchId : null,
       priceZoneId: destino.tipo === 'zona' ? destino.priceZoneId : null,
       todasLasSucursales: destino.tipo === 'todas',
       filas,
+      confirmarDebajoDelCosto,
     });
   }
 
