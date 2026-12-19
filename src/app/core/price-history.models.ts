@@ -17,6 +17,52 @@ export interface PriceHistoryResponse {
   contraInflacion?: ContraInflacion | null;
 }
 
+/** BP-433: el primer día en que el precio típico de una cadena de cerca se apartó más del umbral del que tenía al empezar. */
+export interface MovimientoDeCadena {
+  commerceId: string;
+  bannerId: string;
+  nombre: string;
+  fecha: string;
+  antes: number;
+  despues: number;
+  pct: number;
+}
+
+/** BP-433: una cadena que siguió a la primera (mismo sentido, hasta diasParaSeguir días después). */
+export interface SeguidorDeCadena {
+  commerceId: string;
+  bannerId: string;
+  nombre: string;
+  fecha: string;
+  pct: number;
+  diasDespues: number;
+}
+
+export interface SeguimientoDeCadenas {
+  primero: MovimientoDeCadena;
+  siguieron: SeguidorDeCadena[];
+  /** Nombres de las cadenas de cerca que tenían el producto y no la siguieron. */
+  noSiguieron: string[];
+  diasParaSeguir: number;
+  /** false = todavía no pasaron diasParaSeguir días desde la primera: "no la siguieron" puede ser "todavía no". */
+  ventanaCompleta: boolean;
+}
+
+/** BP-433: GET /api/business/prices/history/quien-movio. sinUbicacion = la sucursal no tiene coordenadas. */
+export interface QuienMovioResponse {
+  sinUbicacion?: boolean;
+  ean?: string;
+  dias?: number;
+  desde?: string;
+  hasta?: string;
+  radioKm: number;
+  cadenas?: number;
+  sucursales?: number;
+  umbralMovimientoPct?: number;
+  movimientos?: MovimientoDeCadena[];
+  seguimiento?: SeguimientoDeCadenas | null;
+}
+
 /**
  * BP-427: un precio contra la inflación (IPC del INDEC) y el dólar oficial (BCRA), entre el principio de la ventana y
  * hoy. Porcentajes con un decimal. enPesosDeHoyPct negativo = más barato que si hubiera seguido a la inflación.

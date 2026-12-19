@@ -92,6 +92,64 @@
       } @else if (p.length === 0) {
         <p class="hint">Tu precio no cambió en estos {{ diasBuscados() }} días, así que no hay contra qué comparar la inflación.</p>
       }
+
+      <!-- BP-433: quién movió primero entre las cadenas de cerca, y quién lo siguió. Cada frase va entera en un nodo
+           (con sus números adentro) para que el diccionario chino de BP-443 la encuentre (core/idioma-zh-historial.ts). -->
+      <div class="quien-movio">
+        <div class="quien-movio__titulo">
+          <strong>Quién movió primero cerca tuyo</strong>
+          <label class="quien-movio__radio">
+            <span>Radio:</span>
+            <select (change)="cambiarRadio($any($event.target).value)" [disabled]="cargandoQuienMovio()">
+              @for (r of radios; track r) {
+                <option [value]="r" [selected]="r === radioKm()">{{ r }} km</option>
+              }
+            </select>
+            <span>· últimos 30 días</span>
+          </label>
+        </div>
+        @if (cargandoQuienMovio()) {
+          <p class="hint">Mirando qué hicieron las cadenas de cerca…</p>
+        } @else if (errorQuienMovio()) {
+          <p class="hint">{{ errorQuienMovio() }}</p>
+        } @else if (quienMovio(); as qm) {
+          @if (qm.sinUbicacion) {
+            <p class="hint">Tu sucursal no tiene la ubicación cargada, así que no sabemos qué cadenas tiene cerca.</p>
+          } @else if (!qm.cadenas && !(qm.movimientos?.length)) {
+            <p class="hint">No hay cadenas con este producto a {{ qm.radioKm }} km o menos. Probá con un radio más grande.</p>
+          } @else if (qm.seguimiento; as sg) {
+            <p>
+              <strong>{{ sg.primero.nombre }}</strong><span>&nbsp;{{ verbo(sg.primero.pct) }}&nbsp;</span>
+              <strong [class.mas-barato]="sg.primero.pct < 0" [class.mas-caro]="sg.primero.pct > 0">{{ abs(sg.primero.pct) | number: '1.0-1' : 'es-AR' }} %</strong>
+              <span>&nbsp;el {{ fecha(sg.primero.fecha) }}: pasó de ${{ sg.primero.antes | number: '1.0-0' : 'es-AR' }} a ${{ sg.primero.despues | number: '1.0-0' : 'es-AR' }}.</span>
+            </p>
+            @if (sg.siguieron.length > 0) {
+              <p>
+                <strong>Lo siguieron:</strong>&nbsp;
+                @for (s of sg.siguieron; track s.commerceId + s.bannerId; let ultimo = $last) {
+                  <span>{{ s.nombre }} ({{ cuandoDespues(s.diasDespues) }}, {{ s.pct > 0 ? '+' : '' }}{{ s.pct | number: '1.0-1' : 'es-AR' }} %)</span>{{ ultimo ? '.' : ';' }}@if (!ultimo) {&nbsp;}
+                }
+              </p>
+            }
+            @if (sg.noSiguieron.length > 0) {
+              <p>
+                <strong>No lo siguieron:</strong>&nbsp;<span translate="no">{{ sg.noSiguieron.join(', ') }}</span>.
+                @if (!sg.ventanaCompleta) {
+                  &nbsp;<span class="hint">Todavía no pasaron {{ sg.diasParaSeguir }} días: puede que lo sigan.</span>
+                }
+              </p>
+            } @else if (sg.siguieron.length === 0) {
+              <p class="hint">No hay otras cadenas cerca con este producto para comparar.</p>
+            }
+            <p class="hint chico">
+              <span>Un cambio cuenta si el precio de la cadena se movió más de {{ qm.umbralMovimientoPct }} %; seguirlo es moverse en el mismo sentido hasta {{ sg.diasParaSeguir }} días después.</span>&nbsp;
+              <span>Precio de lista informado al SEPA. Cadenas con este producto a {{ qm.radioKm }} km o menos: {{ qm.cadenas }} ({{ qm.sucursales }} sucursales).</span>
+            </p>
+          } @else {
+            <p class="hint">Ninguna cadena de cerca ({{ qm.cadenas }}) cambió su precio más de {{ qm.umbralMovimientoPct }} % en estos 30 días.</p>
+          }
+        }
+      </div>
     }
   }
 </div>

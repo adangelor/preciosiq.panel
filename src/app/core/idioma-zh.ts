@@ -2,6 +2,7 @@ import { Diccionario } from './idioma';
 import { ZH_CATEGORIAS } from './idioma-zh-categorias';
 import { ZH_CUENTA } from './idioma-zh-cuenta';
 import { ZH_GESTION } from './idioma-zh-gestion';
+import { ZH_HISTORIAL } from './idioma-zh-historial';   // BP-433
 import { ZH_PRECIOS } from './idioma-zh-precios';
 import { ZH_TIENDA } from './idioma-zh-tienda';
 
@@ -1136,7 +1137,7 @@ MESES.forEach((mes, i) => {
   for (const [dia, zh] of Object.entries(DIAS)) conPartes[`${dia}, {~0} ${mes}`] = `${i + 1}月{0}日（${zh}）`;
 });
 
-const AREAS = [ZH_CATEGORIAS, ZH_TIENDA, ZH_CUENTA, ZH_GESTION, ZH_PRECIOS];
+const AREAS = [ZH_CATEGORIAS, ZH_TIENDA, ZH_CUENTA, ZH_GESTION, ZH_PRECIOS, ZH_HISTORIAL];
 
 export const DICCIONARIO_ZH: Diccionario = {
   exactos: Object.assign({}, ...AREAS.map((a) => a.exactos), exactos),

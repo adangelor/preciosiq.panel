@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PriceHistoryService } from '../../core/price-history';
-import { ContraInflacion, PriceHistoryPoint } from '../../core/price-history.models';
+import { ContraInflacion, PriceHistoryPoint, QuienMovioResponse } from '../../core/price-history.models';
 import { PriceHistoryChartComponent } from '../price-history-chart/price-history-chart';
 import { planGateErrorMessage } from '../../core/plan-gate';
 import { BusinessContextService } from '../../core/business-context';
@@ -59,6 +59,48 @@ export class PriceHistoryComponent implements OnInit {
   /** BP-427: tu precio contra la inflación y el dólar en la misma ventana. */
   protected readonly contra = signal<ContraInflacion | null>(null);
   protected readonly diasBuscados = signal(0);
+
+  /** BP-433: quién movió primero entre las cadenas de cerca, y quién lo siguió. */
+  protected readonly quienMovio = signal<QuienMovioResponse | null>(null);
+  protected readonly cargandoQuienMovio = signal(false);
+  protected readonly errorQuienMovio = signal<string | null>(null);
+  protected readonly radios = [1, 3, 5, 10];
+  protected readonly radioKm = signal(3);
+  private buscado: { businessAccountId: number; branchId: string; ean: string } | null = null;
+
+  protected cambiarRadio(valor: string): void {
+    const km = Number(valor);
+    if (!this.radios.includes(km) || km === this.radioKm()) return;
+    this.radioKm.set(km);
+    this.cargarQuienMovio();
+  }
+
+  private cargarQuienMovio(): void {
+    const b = this.buscado;
+    if (!b) return;
+    this.cargandoQuienMovio.set(true);
+    this.errorQuienMovio.set(null);
+    this.historyService.quienMovio(b.businessAccountId, b.branchId, b.ean, this.radioKm()).subscribe({
+      next: (r) => {
+        this.cargandoQuienMovio.set(false);
+        this.quienMovio.set(r);
+      },
+      error: (err) => {
+        this.cargandoQuienMovio.set(false);
+        this.quienMovio.set(null);
+        this.errorQuienMovio.set(planGateErrorMessage(err) ?? err?.error?.error ?? 'No pudimos ver qué hicieron las cadenas de cerca.');
+      },
+    });
+  }
+
+  /** "-13.1" -> "13,1 %" con el verbo: "lo bajó 13,1 %". */
+  protected verbo(pct: number): string {
+    return pct < 0 ? 'lo bajó' : 'lo subió';
+  }
+
+  protected cuandoDespues(dias: number): string {
+    return dias === 0 ? 'el mismo día' : dias === 1 ? 'al día siguiente' : `${dias} días después`;
+  }
 
   protected abs(v: number): number {
     return Math.abs(v);
@@ -118,10 +160,15 @@ export class PriceHistoryComponent implements OnInit {
         this.points.set(response.points);
         this.contra.set(response.contraInflacion ?? null);
         this.diasBuscados.set(days);
+        this.buscado = { businessAccountId: businessAccountId!, branchId, ean: ean.trim() };
+        this.quienMovio.set(null);
+        this.cargarQuienMovio();
       },
       error: (err) => {
         this.loading.set(false);
         this.contra.set(null);
+        this.buscado = null;
+        this.quienMovio.set(null);
         this.errorMessage.set(planGateErrorMessage(err) ?? err?.error?.error ?? 'No se pudo cargar el historial.');
       },
     });
