@@ -283,6 +283,20 @@ const exactos: Record<string, string> = {
   'El uso de la plataforma PreciosIQ por parte de comercios y cadenas se rige por el contrato comercial acordado al momento de la contratación de un plan. Para más información, contactanos usando el formulario de esta página.':
     '商店和连锁超市使用 PreciosIQ 平台，以购买套餐时签订的商业合同为准。如需了解更多，请通过本页表单联系我们。',
   'Cargando la agenda…': '正在加载预约日历…',
+  // BP-431: ¿Qué cadena vende cada marca más barata? (features/landing/marca-por-cadena.ts y MarcaPorCadenaEndpoints.cs)
+  'Marcas': '品牌',
+  '¿Qué cadena vende cada marca más barata?': '哪家连锁超市卖的品牌最便宜？',
+  'Escribí una marca y mirá dónde la venden más barata o más cara. Gratis.': '输入一个品牌，看看哪里卖得更便宜或更贵。免费。',
+  'Escribí una marca: Arcor, Dove, Nivea…': '输入品牌：Arcor、Dove、Nivea…',
+  'Comparar': '比较',
+  'Pedí una demo': '预约演示',
+  'Contra el precio típico de las cadenas. A la izquierda, más barata; a la derecha, más cara.': '与各连锁超市的典型价格相比。左边更便宜，右边更贵。',
+  '1 producto': '1 件商品',
+  '¿Querés verlo producto por producto, contra las sucursales que tenés cerca?': '想逐件商品查看，并与您附近的门店比较吗？',
+  'No tenemos datos suficientes de esa marca para compararla entre cadenas. Pedí una demo y la miramos juntos.': '我们没有足够的数据在各连锁超市之间比较这个品牌。预约演示，我们一起看看。',
+  'Llegaste al tope de búsquedas. Probá de nuevo en un rato, o pedí una demo para ver todas tus marcas producto por producto.': '搜索次数已达上限。请稍后再试，或预约演示，逐件商品查看您的所有品牌。',
+  'Escribí el nombre de una marca.': '请输入品牌名称。',
+  'No pudimos buscar ahora. Probá de nuevo en un rato.': '现在无法搜索。请稍后再试。',
 
   // ─── Ingreso ─────────────────────────────────────────────────────────────
   'PreciosIQ, volver al inicio': 'PreciosIQ，返回首页',
@@ -1123,6 +1137,15 @@ const conPartes: Record<string, string> = {
   'Confirmar las {0} propuestas': '确认这 {0} 条建议',
   'EAN {0} · fila {1}': '条码 {0} · 第 {1} 行',
   'precio de la planilla {0} · lista {1}': '表格价格 {0} · 标价 {1}',
+  // BP-431: ¿Qué cadena vende cada marca más barata?
+  '{0} productos · {1} cadenas': '{0} 件商品 · {1} 家连锁超市',
+  '1 producto · {0} cadenas': '1 件商品 · {0} 家连锁超市',
+  '{~0} productos': '{0} 件商品',
+  '{0}: cadena por cadena': '{0}：逐家连锁超市',
+  '{0} % más barata': '便宜 {0}%',
+  '{0} % más cara': '贵 {0}%',
+  'Comparamos {0} productos de {1} en {2} cadenas, con los precios de lista de sus sucursales del {3}. El precio típico de cada producto es el del medio entre las cadenas que lo venden.':
+    '我们比较了 {1} 的 {0} 件商品，涉及 {2} 家连锁超市，使用其门店 {3} 的标价。每件商品的典型价格是销售该商品的连锁超市价格的中间值。',
 };
 
 // El resto del panel, por área (BP-443, 19-dic): idioma-zh-precios.ts, -gestion.ts, -cuenta.ts, -tienda.ts. Si una clave
