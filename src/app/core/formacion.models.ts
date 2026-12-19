@@ -5,7 +5,7 @@ export type RedondeoModo = 'arriba' | 'cercano';
 import { MayoristaCerca } from './mayoristas.models';
 
 export type Aviso = 'caro' | 'dejas_margen' | 'testigo' | 'renegociar' | 'dudosa' | 'sin_costo' | 'mayorista'
-  | 'debajo_costo' | 'sin_base';
+  | 'debajo_costo' | 'sin_base' | 'lo_mismo';
 
 // ------------------------------------------------------------------ BP-434: la regla contra la competencia
 export type ModoSugerido = 'costo' | 'competencia';

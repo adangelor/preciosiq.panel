@@ -115,10 +115,11 @@ export const AVISOS: Record<Aviso, AvisoInfo> = {
   // BP-434
   debajo_costo: { texto: 'Debajo del costo', clase: 'pill--danger', ayuda: 'Con este precio perdés plata en cada venta: queda debajo de lo que te cuesta puesto en la góndola.' },
   sin_base: { texto: 'Sin la referencia', clase: 'pill--neutral', ayuda: 'La referencia de tu regla no lo tiene cerca: el sugerido sale por costo y margen.' },
+  lo_mismo: { texto: 'Por lo mismo', clase: 'pill--info', ayuda: 'La referencia de tu regla no tiene este producto cerca: el sugerido sale de lo que cobra por otras marcas iguales, por kilo, litro o unidad, llevado a este tamaño.' },
 };
 
 /** Los avisos que se pueden elegir como filtro, en orden. */
-export const AVISOS_FILTRO: Aviso[] = ['debajo_costo', 'caro', 'dejas_margen', 'testigo', 'renegociar', 'dudosa', 'mayorista', 'sin_base', 'sin_costo'];
+export const AVISOS_FILTRO: Aviso[] = ['debajo_costo', 'caro', 'dejas_margen', 'testigo', 'renegociar', 'dudosa', 'mayorista', 'lo_mismo', 'sin_base', 'sin_costo'];
 
 export interface PrecioElegido {
   item: SugeridoItem;
