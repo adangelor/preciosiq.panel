@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AccionesDelAsistenteService } from './acciones-asistente';
+import { idiomaActual } from './idioma';
 
 // BP-395 (4-dic-2026) -- EL ASISTENTE DENTRO DEL PANEL DE PRECIOSIQ: la burbuja de Omnivox con la identidad del usuario.
 // Copia de distribucioniq.panel core/asistente-omnivox.ts (BP-367), con el pase de PreciosIQ (POST business/asistente/pase).
@@ -30,7 +31,8 @@ export const MARGEN_DEL_PASE_MS = 60_000;
 type Proveedor = () => Promise<string | null>;
 
 interface OmnivoxWidgetApi {
-  init(config: { channelId: string; apiBaseUrl: string; position?: 'bottom-right' | 'bottom-left' }): Promise<void>;
+  // BP-443: lang pide el idioma del widget y de las respuestas (lo que el widget no conoce lo ignora).
+  init(config: { channelId: string; apiBaseUrl: string; position?: 'bottom-right' | 'bottom-left'; lang?: string }): Promise<void>;
   teardown(): void;
   identify?(proveedor: Proveedor | null): void;
 }
@@ -89,7 +91,7 @@ export class AsistenteOmnivoxService {
     w.identify(() => this.pase());
     // BP-395 bloque 4: antes de init, para no perder una propuesta que el widget avise al reabrir una conversación.
     this.acciones.escuchar(businessAccountId);
-    await w.init({ channelId: canal, apiBaseUrl: API, position: 'bottom-right' });
+    await w.init({ channelId: canal, apiBaseUrl: API, position: 'bottom-right', lang: idiomaActual() });
     if (this.cuenta !== businessAccountId) this.sacar();
   }
 

@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, CanDeactivateFn } from '@angular/router';
 import { AuthService } from '../../core/auth';
+import { idiomaActual } from '../../core/idioma';
 
 // BP-395 (4-dic-2026) -- Preciosa, el chat de venta de Omnivox, SOLO en la landing. Hasta hoy se montaba sola desde
 // index.html (data-channel) en TODAS las páginas y el canal la mostraba solo en "/" (widgetShowRoutes en Omnivox). Con el
@@ -15,7 +16,8 @@ const SCRIPT = `${API}/js/omnivox.widget.js`;
 const RAIZ_DEL_WIDGET = 'omnivox-widget-root'; // el div que el widget agrega al body
 
 interface OmnivoxWidgetApi {
-  init(config: { channelId: string; apiBaseUrl: string; position?: 'bottom-right' | 'bottom-left' }): Promise<void>;
+  // BP-443: lang pide el idioma del widget y de las respuestas (lo que el widget no conoce lo ignora).
+  init(config: { channelId: string; apiBaseUrl: string; position?: 'bottom-right' | 'bottom-left'; lang?: string }): Promise<void>;
   teardown(): void;
 }
 
@@ -38,13 +40,14 @@ function mostrar(): void {
     s.async = true;
     s.dataset['channel'] = CANAL;
     s.dataset['position'] = 'bottom-right';
+    s.dataset['lang'] = idiomaActual();   // BP-443
     document.body.appendChild(s);
     return;
   }
 
   // Volviendo a la landing: el script ya esta cargado y al salir se desmonto. Si todavia esta montado, init no hace
   // nada; si el script aun no termino de bajar, se monta solo al llegar.
-  void widget()?.init({ channelId: CANAL, apiBaseUrl: API, position: 'bottom-right' });
+  void widget()?.init({ channelId: CANAL, apiBaseUrl: API, position: 'bottom-right', lang: idiomaActual() });
 }
 
 function ocultar(): void {

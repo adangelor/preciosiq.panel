@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, output, viewChild } from '@angular/core';
 
+import { idiomaActual } from '../../core/idioma';
 // 11-oct-2026 -- Calendario de turnos de Omnivox (omnivox.chat) para agendar la demo de PreciosIQ.
 //
 // El bundle https://omnivox.chat/js/omnivox.agenda.js se carga UNA vez en index.html, sin
@@ -104,7 +105,8 @@ export class AgendaOmnivoxComponent implements AfterViewInit, OnDestroy {
   private montar(): boolean {
     const agenda = window.OmnivoxAgenda;
     if (!agenda) return false;
-    agenda.montar(CONFIG_AGENDA, this.host().nativeElement);
+    // BP-443: la agenda habla es, en o pt; en chino va en inglés (más cerca que el castellano para el que no lo lee).
+    agenda.montar({ ...CONFIG_AGENDA, lang: idiomaActual() === 'zh' ? 'en' : CONFIG_AGENDA.lang }, this.host().nativeElement);
     this.montado = true;
     this.limpiar();
     return true;

@@ -41,11 +41,13 @@ import { AccionesAsistenteComponent } from '../acciones-asistente/acciones-asist
 // PreciosIQ y BusinessAccountService en vez de ProductoraAccountService. Login/registrarme/
 // recuperar-contrasena/alta quedan AFUERA del shell a proposito, mismo criterio que alla:
 // son pantallas de antes de tener (o de estar creando) la cuenta.
+import { SelectorIdiomaComponent } from '../selector-idioma/selector-idioma';
 @Component({
   selector: 'app-panel-header',
   standalone: true,
   imports: [
     CampanitaComponent,
+    SelectorIdiomaComponent, // BP-443
     AvisosCuentaComponent, // BP-196: carteles de cobro (gracia) y de mail sin confirmar
     RouterLink,
     RouterLinkActive,

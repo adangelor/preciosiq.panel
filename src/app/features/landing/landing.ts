@@ -33,10 +33,11 @@ function cargarInter(): void {
 // 29-oct-2026 -- diseño nuevo (el modelo DistribucionIQ_landing.html de Andres, adaptado): los estilos
 // son todos de landing.scss y landing-captura.scss; del tema New Age global quedan solo Bootstrap JS
 // (los modales de privacidad, terminos y la captura en grande) y Bootstrap Icons.
+import { SelectorIdiomaComponent } from '../../layout/selector-idioma/selector-idioma';
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, AgendaOmnivoxComponent],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, AgendaOmnivoxComponent, SelectorIdiomaComponent],
   templateUrl: './landing.html',
   styleUrls: ['./landing.scss', './landing-captura.scss'],
 })

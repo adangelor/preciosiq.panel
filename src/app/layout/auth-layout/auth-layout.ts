@@ -23,10 +23,11 @@ function cargarInter(): void {
   document.head.appendChild(link);
 }
 
+import { SelectorIdiomaComponent } from '../selector-idioma/selector-idioma';
 @Component({
   selector: 'app-auth-layout',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, SelectorIdiomaComponent],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',

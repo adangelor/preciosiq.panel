@@ -11,7 +11,7 @@
   <div class="lp-wrap lp-nav">
     <a href="#top" class="lp-brand" aria-label="PreciosIQ, inicio">
       <img src="/home/assets/img/logo-preciosiq.svg" alt="" />
-      <span>Precios<b>IQ</b></span>
+      <span translate="no">Precios<b>IQ</b></span>
     </a>
     <nav class="lp-nav-links" aria-label="Secciones">
       <a href="#que-hace">Qué hace</a>
@@ -19,6 +19,7 @@
       <a href="#planes">Planes</a>
     </nav>
     <div class="lp-nav-cta">
+      <app-selector-idioma />
       <a class="lp-login" routerLink="/login">Ingresar</a>
       <a class="lp-login" routerLink="/registrarme">Crear cuenta</a>
       <a class="lp-btn lp-btn-primary" href="#demo" (click)="irADemo($event)"><span class="lp-hide-xs">Agendá tu demo</span><span class="lp-show-xs">Demo</span></a>
@@ -423,7 +424,7 @@
   <div class="lp-wrap lp-foot">
     <a href="#top" class="lp-brand lp-brand-sm">
       <img src="/home/assets/img/logo-preciosiq.svg" alt="" />
-      <span>Precios<b>IQ</b></span>
+      <span translate="no">Precios<b>IQ</b></span>
     </a>
     <div>Parte de la <a href="https://buscaprecios.online/familia" class="lp-strong">familia BuscaPrecios</a></div>
     <div><a href="#privacyModal" data-bs-toggle="modal">Privacidad</a> · <a href="#termsModal" data-bs-toggle="modal">Términos de uso</a> · © 2026</div>

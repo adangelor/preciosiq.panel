@@ -150,6 +150,14 @@
   align-items: center;
   justify-content: center;
   padding: 48px 24px;
+  position: relative;
+}
+// BP-443: el selector castellano / chino, arriba a la derecha.
+.auth__idioma {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  color: var(--ink-2);
 }
 .auth__card {
   width: 100%;
