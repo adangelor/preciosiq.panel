@@ -1,4 +1,8 @@
 import { Diccionario } from './idioma';
+import { ZH_CUENTA } from './idioma-zh-cuenta';
+import { ZH_GESTION } from './idioma-zh-gestion';
+import { ZH_PRECIOS } from './idioma-zh-precios';
+import { ZH_TIENDA } from './idioma-zh-tienda';
 
 // BP-443 (19-dic-2026) -- el diccionario castellano -> chino simplificado del panel (ver core/idioma.ts).
 //
@@ -13,8 +17,8 @@ import { Diccionario } from './idioma';
 //   Cadena 连锁版). PreciosIQ, BuscaPrecios, misuper.app, SEPA, INDEC, BCRA, ARCA, EAN, CSV y Excel no se traducen.
 // - Trato de 您 (formal): el que lee es un empresario.
 //
-// Hecho primero para la demo (landing, ingreso, menú, Dashboard, Historial, Lo mismo, Formación); el resto del panel se
-// suma pantalla por pantalla.
+// Este archivo tiene la demo (landing, ingreso, menú, Dashboard, Historial, Lo mismo, Formación); el resto del panel está
+// en los archivos por área (ver al final).
 
 const exactos: Record<string, string> = {
   // ─── Generales ───────────────────────────────────────────────────────────
@@ -54,7 +58,7 @@ const exactos: Record<string, string> = {
   'Marca': '品牌',
   'Descripción': '描述',
   'Artículo': '商品',
-  'Diferencia': '差价',
+  'Diferencia': '差异',
   'Referencia': '参考价',
   'Referencias': '参考价',
   'Acción': '操作',
@@ -873,7 +877,7 @@ const conPartes: Record<string, string> = {
   'A comparar{~0}': '可比较{0}',
   'Tu promedio{~0}': '您的平均价{0}',
   'Promedio zona{~0}': '商圈平均价{0}',
-  'Diferencia{~0}': '差价{0}',
+  'Diferencia{~0}': '差异{0}',
   'Producto{~0}': '商品{0}',
   'Categoría{~0}': '品类{0}',
   'Tu precio{~0}': '您的价格{0}',
@@ -1036,4 +1040,12 @@ const conPartes: Record<string, string> = {
   'precio de la planilla {0} · lista {1}': '表格价格 {0} · 标价 {1}',
 };
 
-export const DICCIONARIO_ZH: Diccionario = { exactos, conPartes };
+// El resto del panel, por área (BP-443, 19-dic): idioma-zh-precios.ts, -gestion.ts, -cuenta.ts, -tienda.ts. Si una clave
+// está en más de uno, gana el de más a la derecha: este archivo (la demo, probada) sobre todos, después Precios, Gestión,
+// Cuenta y Tienda (las palabras sueltas como "Anterior" o "Desde" quedan con su sentido más general).
+const AREAS = [ZH_TIENDA, ZH_CUENTA, ZH_GESTION, ZH_PRECIOS];
+
+export const DICCIONARIO_ZH: Diccionario = {
+  exactos: Object.assign({}, ...AREAS.map((a) => a.exactos), exactos),
+  conPartes: Object.assign({}, ...AREAS.map((a) => a.conPartes), conPartes),
+};

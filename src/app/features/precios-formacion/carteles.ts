@@ -91,7 +91,8 @@ const CLAVE_TAMANO = 'preciosiq.carteles.tamano';
         </p>
       }
       @for (hoja of hojas(); track $index) {
-        <section class="hoja" [class]="'hoja hoja--' + tamano()">
+        <!-- BP-443: los lee el cliente en la góndola: en castellano aunque el panel esté en chino. -->
+        <section class="hoja" [class]="'hoja hoja--' + tamano()" translate="no">
           @for (c of hoja; track c.codigo) {
             <article class="cartel" [class.cartel--promo]="!!c.promo">
               <div class="cartel__desc">{{ c.descripcion }}</div>

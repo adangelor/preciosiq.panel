@@ -28,7 +28,8 @@ const pct = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
     @if (error()) {
       <p class="error no-imprimir">{{ error() }}</p>
     } @else if (orden(); as o) {
-      <article class="hoja">
+      <!-- BP-443: la lee un proveedor argentino: en castellano aunque el panel esté en chino. -->
+      <article class="hoja" translate="no">
         <header class="hoja__cabecera">
           <div>
             <p class="hoja__comercio">{{ o.comercio }}</p>

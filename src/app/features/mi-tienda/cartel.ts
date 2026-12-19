@@ -31,7 +31,8 @@ import { environment } from '../../../environments/environment';
     @if (error()) {
       <p class="error no-imprimir">{{ error() }}</p>
     } @else if (listo()) {
-      <section class="cartel">
+      <!-- BP-443: lo lee el cliente en la vidriera: en castellano aunque el panel esté en chino. -->
+      <section class="cartel" translate="no">
         @if (logo()) {
           <img class="cartel__logo" [src]="logo()" alt="" />
         }
