@@ -71,6 +71,8 @@ const ATRIBUTOS = ['placeholder', 'title', 'aria-label', 'alt'] as const;
 const LETRAS = /[A-Za-zÁÉÍÓÚÑáéíóúñ¿¡]{3,}/;
 /** ...y ningún carácter chino (un texto ya traducido puede tener "BuscaPrecios" o "CSV" adentro). */
 const CHINO = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/;
+/** Después de . ! ? viene espacio y mayúscula: empieza otra oración ("$ 3.850. De 3"; el 3.850 no corta). */
+const CORTE_DE_ORACION = /(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/;
 const PARECE_CASTELLANO = { test: (s: string) => LETRAS.test(s) && !CHINO.test(s) };
 
 /** Junta los espacios como los junta el navegador al mostrar el texto. */
@@ -125,19 +127,42 @@ export class TraductorDePantalla {
       .sort((a, b) => b.literal - a.literal);
   }
 
-  /** La traducción de un texto, o null si no está en el diccionario. */
+  /**
+   * La traducción de un texto, o null si no está en el diccionario. Si el texto entero no está, se prueba oración por
+   * oración: el backend junta varias en un mismo texto ("Hace un mes costaba $ 3.850. De 3 cadenas cerca, la mitad…") y
+   * así alcanza con tener cada oración una vez. Si solo algunas están, las otras quedan en castellano.
+   */
   traducir(texto: string): string | null {
     const limpio = juntarEspacios(texto);
     if (!limpio) return null;
+    const entera = this.unaFrase(limpio);
+    if (entera !== null) return entera;
+    const oraciones = limpio.split(CORTE_DE_ORACION);
+    const trad = oraciones.length < 2 ? [] : oraciones.map((o) => this.unaFrase(o));
+    if (trad.some((t) => t !== null)) {
+      return trad.map((t, i) => (t === null ? (i > 0 ? ' ' : '') + oraciones[i] + ' ' : t)).join('').trim();
+    }
+    // Ninguna oración sola: el "corte" era parte de un nombre ("SH. Pantene Detox"), así que vale el patrón entero.
+    return this.unaFrase(limpio, false, true);
+  }
+
+  private unaFrase(limpio: string, adentro = false, conCortes = false): string | null {
     const exacto = this.exactos.get(limpio);
     if (exacto !== undefined) return exacto;
+    if (adentro && !PARECE_CASTELLANO.test(limpio)) return null;
     for (const p of this.patrones) {
       const m = p.re.exec(limpio);
       if (!m) continue;
-      // Las partes que cambian también pueden ser textos del diccionario ("Hace {0}" con "un rato" adentro).
+      // Una parte que se traga otra oración entera ("Hace un mes costaba {0}." con "$ 3.850. De 3 cadenas…" adentro)
+      // no vale: mejor que traducir() lo corte en oraciones.
+      if (!conCortes && m.slice(1).some((g) => g && CORTE_DE_ORACION.test(g))) continue;
+      // Las partes que cambian también pueden ser textos del diccionario ("Hace {0}" con "un rato" adentro), o
+      // frases con partes propias ("En {0}, a…" con "Maxi (misma cadena)"): un nivel nomás, para no dar vueltas.
       return p.destino.replace(/\$(\d+)/g, (_, n: string) => {
         const g = m[Number(n)] ?? '';
-        return this.exactos.get(juntarEspacios(g)) ?? g;
+        const limpia = juntarEspacios(g);
+        if (!limpia) return g;
+        return (adentro ? this.exactos.get(limpia) : this.unaFrase(limpia, true)) ?? g;
       });
     }
     return null;

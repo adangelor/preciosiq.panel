@@ -1,4 +1,5 @@
 import { Diccionario } from './idioma';
+import { ZH_CATEGORIAS } from './idioma-zh-categorias';
 import { ZH_CUENTA } from './idioma-zh-cuenta';
 import { ZH_GESTION } from './idioma-zh-gestion';
 import { ZH_PRECIOS } from './idioma-zh-precios';
@@ -852,9 +853,92 @@ const exactos: Record<string, string> = {
   'sucursales mayoristas': '家批发商门店',
   'sugerido queda': '个建议价',
   'sugeridos quedan': '个建议价',
+  // ─── Visto con datos (19-dic, cuenta MAG en la copia local) ───────────────────
+  'cadena': '连锁超市',
+  'cadenas': '连锁超市',
+  'Subió antes': '先涨价',
+  'Hay más barato cerca': '附近有更便宜的',
+  'Oferta real': '真实促销',
+  'Sin marca': '无标记',
+  'Sin dato': '无数据',
+  'Casa Central': '总部',
+  'Unidad (UN)': '件（UN）',
+  'Kilogramo (KG)': '千克（KG）',
+  'Gramo (GR)': '克（GR）',
+  'Litro (LT)': '升（LT）',
+  'Mililitro (ML)': '毫升（ML）',
+  'Centímetro cúbico (CC)': '立方厘米（CC）',
+  'Metro (MT)': '米（MT）',
+  'Centímetro (CM)': '厘米（CM）',
+  'Docena (DOC)': '打（DOC）',
+  'Pack': '组合装',
+  'Otra unidad…': '其他单位…',
+  'Zoom in': '放大',
+  'Zoom out': '缩小',
+  'Envío a domicilio: se coordina con el comercio por WhatsApp': '送货上门：通过 WhatsApp 与商家协商',
+  'Se mide hasta el centro de cada localidad (en la Ciudad de Buenos Aires, de cada comuna). En una ciudad grande, una parte puede quedar adentro y otra afuera: mirá el mapa.': '距离按到每个城镇中心计算（布宜诺斯艾利斯市按每个区）。在大城市，可能一部分在范围内、一部分在范围外：请查看地图。',
+  'Por lo mismo': '按同类商品',
+  'Sin la referencia': '参照无此商品',
 };
 
 const conPartes: Record<string, string> = {
+  // Ofertas cerca (etiquetas con su cantidad, dónde, precio)
+  'Subió antes ({0})': '先涨价（{0}）',
+  'Hay más barato cerca ({0})': '附近有更便宜的（{0}）',
+  'Oferta real ({0})': '真实促销（{0}）',
+  'Sin marca ({0})': '无标记（{0}）',
+  'Sin dato ({0})': '无数据（{0}）',
+  'de $ {0} (−{1} %)': '原价 $ {0}（−{1}%）',
+  '{0}, a {1} km': '{0}，距离 {1} 公里',
+  '{0}, a {1} m': '{0}，距离 {1} 米',
+  '{0}, a {1} km (y {2} sucursal{s} más de {3} cerca)': '{0}，距离 {1} 公里（附近还有 {3} 的另外 {2} 家门店）',
+  '{0}, a {1} m (y {2} sucursal{s} más de {3} cerca)': '{0}，距离 {1} 米（附近还有 {3} 的另外 {2} 家门店）',
+  ', con los precios del {0}': '，价格日期为 {0}',
+  // Los motivos que arma el backend (OfertaMotivo.cs): una oración por clave; el traductor las separa solo.
+  'Hace un mes costaba {0}.': '一个月前售价 {0}。',
+  'De {0} cadenas cerca, la mitad lo tiene a {1} o más.': '附近 {0} 家连锁超市中，一半的售价在 {1} 或以上。',
+  'De {0} cadenas cerca, la mitad lo tiene a {1} o menos.': '附近 {0} 家连锁超市中，一半的售价在 {1} 或以下。',
+  'De {0} cadenas cerca, la mitad lo tenía a {1} o más.': '附近 {0} 家连锁超市中，当时一半的售价在 {1} 或以上。',
+  'De {0} cadenas cerca, la mitad lo tenía a {1} o menos.': '附近 {0} 家连锁超市中，当时一半的售价在 {1} 或以下。',
+  'El {0}, de {1} cadenas cerca, la mitad lo tenía a {2} o más.': '{0}，附近 {1} 家连锁超市中，一半的售价在 {2} 或以上。',
+  'En {0}, a {1} km, sale {2}.': '在 {0}（距离 {1} 公里），售价 {2}。',
+  'En {0}, a {1} m, sale {2}.': '在 {0}（距离 {1} 米），售价 {2}。',
+  'El {0}, en {1}, a {2} km, salía {3}.': '{0}，在 {1}（距离 {2} 公里），售价 {3}。',
+  'El {0}, en {1}, a {2} m, salía {3}.': '{0}，在 {1}（距离 {2} 米），售价 {3}。',
+  '{0} (misma cadena)': '{0}（同一连锁）',
+  'Vos lo tenés a {0}.': '您的售价是 {0}。',
+  'El {0} vos lo tenías a {1}.': '{0} 您的售价是 {1}。',
+  'Subió {0} el {1} y hoy la oferta cuesta lo mismo que antes ({2}).': '{1} 涨了 {0}，现在的促销价与涨价前相同（{2}）。',
+  'Subió {0} en el último mes y hoy la oferta cuesta lo mismo que antes ({1}).': '最近一个月涨了 {0}，现在的促销价与涨价前相同（{1}）。',
+  'Subió {0} el {1} y hoy la oferta cuesta {2}, más que antes ({3}).': '{1} 涨了 {0}，现在的促销价 {2}，比涨价前（{3}）还贵。',
+  'Subió {0} en el último mes y hoy la oferta cuesta {1}, más que antes ({2}).': '最近一个月涨了 {0}，现在的促销价 {1}，比涨价前（{2}）还贵。',
+  'Ojo: había subido {0} el {1}.': '注意：{1} 曾涨价 {0}。',
+  'Ojo: había subido {0} en el último mes.': '注意：最近一个月曾涨价 {0}。',
+  'Ojo: en {0}, a {1} km, sale {2}.': '注意：在 {0}（距离 {1} 公里），售价 {2}。',
+  'Ojo: en {0}, a {1} m, sale {2}.': '注意：在 {0}（距离 {1} 米），售价 {2}。',
+  'Ojo: el {0}, en {1}, a {2} km, salía {3}.': '注意：{0}，在 {1}（距离 {2} 公里），售价 {3}。',
+  'Ojo: el {0}, en {1}, a {2} m, salía {3}.': '注意：{0}，在 {1}（距离 {2} 米），售价 {3}。',
+  '{0} a sin stock': '{0} 个设为缺货',
+  // Margen real (CascadaDeMargenService.cs)
+  'La promo «{0} % llevando {1}+» de {2} se lleva el {3} % del margen: de {4} % a {5} %.': '「满 {1} 件减 {0}%」促销让 {2} 损失了 {3}% 的毛利：从 {4}% 降到 {5}%。',
+  'La promo «{0}» de {1} se lleva el {2} % del margen: de {3} % a {4} %.': '促销「{0}」让 {1} 损失了 {2}% 的毛利：从 {3}% 降到 {4}%。',
+  'Los descuentos de {0} se lleva el {1} % del margen: de {2} % a {3} %.': '折扣让 {0} 损失了 {1}% 的毛利：从 {2}% 降到 {3}%。',
+  // Avisos de cobertura (OfertasCercaService / OfertasPortfolioService)
+  '{0} y {1} no informan promos al SEPA: si tienen ofertas cerca, acá no se ven.': '{0} 和 {1} 未向 SEPA 报送促销：即使附近有促销，这里也看不到。',
+  '{0} y {1} (y otras) no informan promos al SEPA: si tienen ofertas cerca, acá no se ven.': '{0}、{1} 等未向 SEPA 报送促销：即使附近有促销，这里也看不到。',
+  '{0} y {1} no informan promos al SEPA: ahí tus productos pueden estar en oferta y acá no se ve.': '{0} 和 {1} 未向 SEPA 报送促销：您的商品在那里可能有促销，但这里看不到。',
+  '{0} y {1} (y otras) no informan promos al SEPA: ahí tus productos pueden estar en oferta y acá no se ve.': '{0}、{1} 等未向 SEPA 报送促销：您的商品在那里可能有促销，但这里看不到。',
+  '({0} y {1})': '（{0} 和 {1}）',
+  '{0} coincidentes con la zona, {1} sin coincidencia': '{0} 个商品与商圈匹配，{1} 个未匹配',
+  'La diferencia es {0}x, muy cerca de 2: tiene forma de pack de 2 contra unidad.': '差异为 {0} 倍，接近 2：看起来是两件装对比单件。',
+  '· {0} > {1}': '· {0} > {1}',
+  '{0} > {1}': '{0} > {1}',
+  '· {0}': '· {0}',
+  '{0} no informa promos al SEPA: si tienen ofertas cerca, acá no se ven.': '{0} 未向 SEPA 报送促销：即使附近有促销，这里也看不到。',
+  '{0} no informan promos al SEPA: si tienen ofertas cerca, acá no se ven.': '{0} 未向 SEPA 报送促销：即使附近有促销，这里也看不到。',
+  'Son {0} de las {1} sucursales de supermercado a menos de 5 km.': '它们占 5 公里内 {1} 家超市门店中的 {0} 家。',
+  '{0} no informan promos al SEPA: ahí tus productos pueden estar en oferta y acá no se ve.': '{0} 未向 SEPA 报送促销：您的商品在那里可能有促销，但这里看不到。',
+  'Es el {0} % de las sucursales donde están tus productos.': '占您的商品所在门店的 {0}%。',
   '{0} alertas sin leer': '{0} 条未读提醒',
   '{0} pedidos o mensajes sin ver': '{0} 个未查看的订单或消息',
   '{0} respuestas para revisar': '{0} 条待核对的回复',
@@ -1043,7 +1127,16 @@ const conPartes: Record<string, string> = {
 // El resto del panel, por área (BP-443, 19-dic): idioma-zh-precios.ts, -gestion.ts, -cuenta.ts, -tienda.ts. Si una clave
 // está en más de uno, gana el de más a la derecha: este archivo (la demo, probada) sobre todos, después Precios, Gestión,
 // Cuenta y Tienda (las palabras sueltas como "Anterior" o "Desde" quedan con su sentido más general).
-const AREAS = [ZH_TIENDA, ZH_CUENTA, ZH_GESTION, ZH_PRECIOS];
+// Fechas cortas en castellano ("5 dic", "dom, 13 dic"): {~0} solo toma números.
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
+const DIAS: Record<string, string> = { dom: '周日', lun: '周一', mar: '周二', 'mié': '周三', jue: '周四', vie: '周五', 'sáb': '周六' };
+MESES.forEach((mes, i) => {
+  conPartes[`{~0} ${mes}`] = `${i + 1}月{0}日`;
+  if (mes === 'sept') conPartes['{~0} sep'] = `${i + 1}月{0}日`;
+  for (const [dia, zh] of Object.entries(DIAS)) conPartes[`${dia}, {~0} ${mes}`] = `${i + 1}月{0}日（${zh}）`;
+});
+
+const AREAS = [ZH_CATEGORIAS, ZH_TIENDA, ZH_CUENTA, ZH_GESTION, ZH_PRECIOS];
 
 export const DICCIONARIO_ZH: Diccionario = {
   exactos: Object.assign({}, ...AREAS.map((a) => a.exactos), exactos),

@@ -96,4 +96,26 @@ describe('idioma: el traductor de la pantalla', () => {
       }
     }
   });
+  it('traduce oración por oración cuando el texto entero no está, y deja en castellano las que no conoce', () => {
+    const t = new TraductorDePantalla({
+      exactos: {},
+      conPartes: { 'Hace un mes costaba {0}.': '一个月前售价 {0}。', 'De {0} cadenas cerca, la mitad lo tiene a {1} o más.': '附近 {0} 家，一半在 {1} 或以上。' },
+    });
+    expect(t.traducir('Hace un mes costaba $ 3.850. De 3 cadenas cerca, la mitad lo tiene a $ 3.299 o más.')).toBe(
+      '一个月前售价 $ 3.850。附近 3 家，一半在 $ 3.299 或以上。',
+    );
+    expect(t.traducir('Hace un mes costaba $ 10. Algo que no está.')).toBe('一个月前售价 $ 10。 Algo que no está.');
+    expect(t.traducir('Nada conocido. Tampoco esto.')).toBeNull();
+    // Un nombre con punto ("SH. Pantene") no es otra oración si separando no se traduce nada.
+    const p = new TraductorDePantalla({ exactos: {}, conPartes: { 'La promo de {0} se lleva el {1} %.': '促销让 {0} 损失 {1}%。' } });
+    expect(p.traducir('La promo de SH. Pantene x 400 ml. se lleva el 71 %.')).toBe('促销让 SH. Pantene x 400 ml. 损失 71%。');
+  });
+
+  it('una parte puede ser otra frase con partes (un nivel)', () => {
+    const t = new TraductorDePantalla({
+      exactos: {},
+      conPartes: { 'En {0}, a {1} km, sale {2}.': '在 {0}（{1} 公里），售价 {2}。', '{0} (misma cadena)': '{0}（同一连锁）' },
+    });
+    expect(t.traducir('En Maxi (misma cadena), a 2 km, sale $ 2.200.')).toBe('在 Maxi（同一连锁）（2 公里），售价 $ 2.200。');
+  });
 });
