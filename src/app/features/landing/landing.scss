@@ -291,7 +291,6 @@ section {
 .lp-nav-links {
   display: flex;
   gap: 30px;
-  white-space: nowrap;
   font-weight: 600;
   font-size: 15px;
   color: var(--ink-2);
@@ -310,7 +309,6 @@ section {
   }
 }
 .lp-login {
-  white-space: nowrap;
   font-weight: 600;
   font-size: 15px;
   color: var(--ink-2);
@@ -925,21 +923,6 @@ section {
 }
 
 // --- anchos ---
-// BP-431: con "Marcas" y el botón de chino el menú no entra en una línea entre 960 y 1180 px: se achican los
-// espacios y, debajo de 1060, se esconde "Crear cuenta" (como en celular; arriba está "Empezá gratis").
-@media (max-width: 1180px) {
-  .lp-nav-links {
-    gap: 18px;
-  }
-  .lp-nav-cta {
-    gap: 12px;
-  }
-}
-@media (max-width: 1060px) {
-  .lp-nav-cta .lp-login + .lp-login {
-    display: none;
-  }
-}
 @media (max-width: 1060px) {
   .lp-plans {
     grid-template-columns: repeat(3, 1fr);

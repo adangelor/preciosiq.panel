@@ -13,7 +13,6 @@ import { RouterLink } from '@angular/router';
 import { BusinessSubscriptionService } from '../../core/business-subscription';
 import { LeadService } from '../../core/lead';
 import { AgendaOmnivoxComponent } from './agenda-omnivox';
-import { MarcaPorCadenaComponent } from './marca-por-cadena';
 
 // La letra Inter del diseño nuevo, solo para la landing. Va por <link> y no por @import en el .scss
 // porque el build incrusta los @import de Google Fonts en el CSS del componente y pasa el presupuesto.
@@ -38,7 +37,7 @@ import { SelectorIdiomaComponent } from '../../layout/selector-idioma/selector-i
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, AgendaOmnivoxComponent, SelectorIdiomaComponent, MarcaPorCadenaComponent],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, AgendaOmnivoxComponent, SelectorIdiomaComponent],
   templateUrl: './landing.html',
   styleUrls: ['./landing.scss', './landing-captura.scss'],
 })
