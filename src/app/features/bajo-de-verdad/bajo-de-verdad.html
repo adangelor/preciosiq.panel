@@ -1,0 +1,193 @@
+<div class="gestion bdv card--page">
+  <h1>¿Bajó de verdad?</h1>
+  <p class="subtitle">
+    En cada evento (Hot Sale, CyberMonday, Black Friday, Navidad), qué hicieron las cadenas de cerca con lo que vendés: si lo
+    bajaron de verdad contra el precio de un mes antes, si lo subieron antes para después "bajarlo", si lo subieron o si no
+    lo tocaron.
+  </p>
+
+  @if (sinCuenta()) {
+    <p class="muted">Todavía no tenés un comercio dado de alta. <a routerLink="/alta">Dar de alta mi comercio →</a></p>
+  } @else {
+    <div class="gestion__filtros">
+      @if (sucursales().length > 1) {
+        <select (change)="elegirSucursal($event)" aria-label="Sucursal">
+          @for (s of sucursales(); track s.branchId) {
+            <option [value]="s.branchId" [selected]="s.branchId === sucursal()" [disabled]="s.latitude == null">
+              {{ s.branchName }}{{ s.latitude == null ? ' (sin ubicación)' : '' }}
+            </option>
+          }
+        </select>
+      }
+      <label class="bdv__radio">
+        <span>Cadenas a</span>
+        <select (change)="cambiarRadio($event)" aria-label="Radio">
+          @for (r of radios; track r) { <option [value]="r" [selected]="r === radioKm()">{{ r }} km</option> }
+        </select>
+      </label>
+    </div>
+
+    @if (conUbicacion().length === 0 && sucursales().length > 0) {
+      <p class="empty-state">Tus sucursales no tienen la ubicación cargada: cargala en <a routerLink="/sucursales">Sucursales</a>.</p>
+    } @else if (candado()) {
+      <div class="alert alert--info">
+        <span><i class="fa-solid fa-lock" aria-hidden="true"></i>
+          Viene desde el plan <strong>Inicial</strong>. <a routerLink="/plan">Ver planes →</a></span>
+      </div>
+    } @else if (error()) {
+      <p class="alert alert--danger">{{ error() }}</p>
+    } @else if (!datos() && cargando()) {
+      <app-loading-bar label="Mirando qué hicieron las cadenas de cerca en el evento…" />
+    } @else if (datos(); as d) {
+      @if (d.eventos.length === 0) {
+        <p class="empty-state">Todavía no hay eventos calculados. Apenas termine el cálculo del próximo evento lo vas a ver acá.</p>
+      } @else {
+        <nav class="pestanas bdv__eventos" role="tablist" aria-label="Evento">
+          @for (e of d.eventos; track e.eventoId) {
+            <button type="button" role="tab" class="pestanas__op" [class.pestanas__op--activa]="eventoActual() === e.eventoId"
+              (click)="elegirEvento(e.eventoId)">{{ e.nombre }}</button>
+          }
+        </nav>
+
+        @if (d.sinUbicacion) {
+          <p class="empty-state">Tu sucursal no tiene la ubicación cargada, así que no sabemos qué cadenas tiene cerca.</p>
+        } @else if (d.sinCadenasCerca) {
+          <p class="empty-state">No hay cadenas a {{ d.radioKm }} km o menos. Probá con un radio más grande.</p>
+        } @else if (d.resultado; as r) {
+          <div [class.bdv--cargando]="cargando()">
+            <p class="bdv__resumen">
+              <span>Del {{ fecha(r.evento.desde) }} al {{ fecha(r.evento.hasta) }}.</span>
+              @if (r.evento.parcial) { <strong> Con datos hasta el {{ fecha(r.evento.hastaDatos) }}.</strong> }
+              <span> Cadenas a {{ d.radioKm }} km o menos: {{ d.banderasCerca }}.</span>
+            </p>
+
+            <div class="bdv__tiles">
+              <div class="bdv__tile">
+                <span class="bdv__tile-label">Productos tuyos que movieron</span>
+                <span class="bdv__tile-valor">{{ r.totales.productos }}</span>
+                <span class="bdv__tile-detalle">en {{ r.banderas.length }} cadenas ({{ r.totales.filas }} producto-cadena)</span>
+              </div>
+              <div class="bdv__tile bdv__tile--bien">
+                <span class="bdv__tile-label">Bajaron de verdad</span>
+                <span class="bdv__tile-detalle">producto-cadena</span>
+                <span class="bdv__tile-valor">{{ r.totales.verdad }}</span>
+              </div>
+              <div class="bdv__tile" [class.bdv__tile--mal]="r.totales.inflado > 0">
+                <span class="bdv__tile-label">Inflaron y bajaron</span>
+                <span class="bdv__tile-detalle">producto-cadena</span>
+                <span class="bdv__tile-valor">{{ r.totales.inflado }}</span>
+              </div>
+              <div class="bdv__tile" [class.bdv__tile--ojo]="r.totales.subio > 0">
+                <span class="bdv__tile-label">Subieron</span>
+                <span class="bdv__tile-detalle">producto-cadena</span>
+                <span class="bdv__tile-valor">{{ r.totales.subio }}</span>
+              </div>
+            </div>
+
+            @if (r.banderas.length === 0) {
+              <p class="empty-state">Ninguna cadena de cerca movió lo que vendés en este evento.</p>
+            } @else {
+              <h2 class="bdv__titulo">Por cadena</h2>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead>
+                    <tr>
+                      <th>Cadena de cerca</th>
+                      <th class="num">Productos</th>
+                      <th class="num" [title]="ayuda('verdad')">Bajó de verdad</th>
+                      <th class="num" [title]="ayuda('inflado')">Infló y bajó</th>
+                      <th class="num" [title]="ayuda('poco')">Bajó poco</th>
+                      <th class="num" [title]="ayuda('subio')">Subió</th>
+                      <th class="num" [title]="ayuda('nada')">Sin cambios</th>
+                      <th class="num" title="De lo que bajó de verdad: la baja del medio contra un mes antes">Baja típica</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (b of r.banderas; track b.commerceId + '-' + b.bannerId) {
+                      <tr class="bdv__fila" [class.bdv__fila--activa]="cadena() === b.cadena" (click)="verCadena(b.cadena)" title="Ver sus productos">
+                        <td translate="no">{{ b.cadena }}</td>
+                        <td class="num">{{ b.productos }}</td>
+                        <td class="num bdv__bien">{{ b.verdad || '—' }}</td>
+                        <td class="num" [class.bdv__mal]="b.inflado > 0">{{ b.inflado || '—' }}</td>
+                        <td class="num">{{ b.poco || '—' }}</td>
+                        <td class="num" [class.bdv__ojo]="b.subio > 0">{{ b.subio || '—' }}</td>
+                        <td class="num muted">{{ b.nada || '—' }}</td>
+                        <td class="num">@if (b.bajaMediana !== null) { {{ variacion(-b.bajaMediana) }} } @else { — }</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <h2 class="bdv__titulo">Producto por producto</h2>
+              <div class="gestion__filtros">
+                <select (change)="elegirCadena($event)" aria-label="Cadena">
+                  <option value="">Todas las cadenas</option>
+                  @for (b of r.banderas; track b.commerceId + '-' + b.bannerId) {
+                    <option [value]="b.cadena" [selected]="cadena() === b.cadena" translate="no">{{ b.cadena }}</option>
+                  }
+                </select>
+                <select (change)="elegirClase($event)" aria-label="Qué hizo">
+                  <option value="">Todo</option>
+                  @for (c of clases; track c.clase) { <option [value]="c.clase" [selected]="clase() === c.clase">{{ c.nombre }}</option> }
+                </select>
+                <input type="search" placeholder="Buscar por producto o código" [value]="texto()" (input)="onBuscar($event)" />
+              </div>
+
+              @if (filtradas().length === 0) {
+                <p class="empty-state">Nada con esos filtros.</p>
+              } @else {
+                <div class="table-wrap">
+                  <table class="data">
+                    <thead>
+                      <tr>
+                        <th>Producto</th>
+                        <th>Cadena de cerca</th>
+                        <th>Qué hizo</th>
+                        <th class="num" title="El precio típico de 30 a 45 días antes (mediana de las sucursales de la cadena)">Un mes antes</th>
+                        <th class="num" title="El día anterior al evento">Día anterior</th>
+                        <th class="num" title="El más bajo durante el evento">Mínimo del evento</th>
+                        <th class="num" title="El último día del evento">Último día</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (f of visibles(); track f.ean + f.c.commerceId + f.c.bannerId) {
+                        <tr>
+                          <td><span translate="no">{{ f.producto || f.ean }}</span></td>
+                          <td translate="no">{{ f.c.cadena }}</td>
+                          <td><span [class]="'bdv__clase bdv__clase--' + f.c.clase" [title]="ayuda(f.c.clase)">{{ nombre(f.c.clase) }}</span></td>
+                          <td class="num">{{ precio(f.c.referencia) }}</td>
+                          <td class="num">{{ precio(f.c.antes) }}
+                            @if (f.c.clase === 'inflado') { <span class="bdv__mal chico">{{ variacion(f.c.antesContraMes) }}</span> }</td>
+                          <td class="num">{{ precio(f.c.minimo) }}
+                            <span class="chico" [class.bdv__bien]="f.c.minimoContraMes <= -5" [class.muted]="f.c.minimoContraMes > -5"
+                              title="Contra un mes antes">{{ variacion(f.c.minimoContraMes) }}</span></td>
+                          <td class="num">{{ precio(f.c.fin) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                @if (filtradas().length > visibles().length) {
+                  <button type="button" class="btn btn--ghost bdv__mas" (click)="verMas()">Ver 50 más</button>
+                }
+                @if (r.productosRecortados > 0) {
+                  <p class="muted chico">Se muestran los {{ r.productos.length }} productos con más movimiento; {{ r.productosRecortados }} más quedaron afuera.</p>
+                }
+              }
+            }
+
+            <dl class="bdv__ayuda muted chico">
+              @for (c of clases; track c.clase) { <div><dt>{{ c.nombre }}</dt><dd>{{ c.ayuda }}</dd></div> }
+            </dl>
+            <p class="muted chico">
+              Es lo que hizo cada cadena en el país (la mediana de sus sucursales que tienen el producto, 3 o más), no solo la
+              sucursal de cerca. El precio es el que paga la gente: la promo informada si es menor que la lista. Coto no informa
+              sus descuentos al SEPA.
+            </p>
+          </div>
+        }
+      }
+    }
+  }
+</div>

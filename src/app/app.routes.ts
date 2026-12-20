@@ -204,6 +204,13 @@ export const routes: Routes = [
         title: 'PreciosIQ — Cargar ventas',
       },
       {
+        // BP-430 bloque 2 (20-dic-2026) -- ¿BAJÓ DE VERDAD?: en cada evento, qué hicieron las cadenas de cerca con lo que
+        // vende la sucursal. Desde Inicial.
+        path: 'precios/bajo-de-verdad',
+        loadComponent: () => import('./features/bajo-de-verdad/bajo-de-verdad').then((m) => m.BajoDeVerdadComponent),
+        title: 'PreciosIQ — ¿Bajó de verdad?',
+      },
+      {
         path: 'precios/historial',
         loadComponent: () =>
           import('./features/price-history/price-history').then((m) => m.PriceHistoryComponent),

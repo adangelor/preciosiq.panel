@@ -1,0 +1,80 @@
+// BP-430 bloque 2 (20-dic-2026) -- ¿Bajó de verdad? (los eventos contra las cadenas de cerca).
+
+.pestanas {
+  display: inline-flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.pestanas__op {
+  border: 1px solid var(--border, #d0d7de);
+  background: var(--surface, #fff);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pestanas__op--activa {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.bdv__eventos { margin: 0.5rem 0 1rem; }
+.bdv__radio { display: inline-flex; gap: 0.4rem; align-items: center; }
+.bdv__resumen { font-size: 0.9rem; color: var(--text-2); margin: 0 0 1rem; }
+.bdv--cargando { opacity: 0.6; }
+
+.bdv__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
+.bdv__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: 0.5rem;
+  background: var(--surface, #fff);
+}
+.bdv__tile-label { font-size: 0.8rem; color: var(--text-2); }
+.bdv__tile-detalle { font-size: 0.75rem; color: var(--text-3, #8a8a8a); order: 3; }
+.bdv__tile-valor { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bdv__tile--bien .bdv__tile-valor { color: var(--success, #067647); }
+.bdv__tile--mal .bdv__tile-valor { color: var(--danger, #b42318); }
+.bdv__tile--ojo .bdv__tile-valor { color: var(--warning, #b54708); }
+
+.bdv__titulo { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+.bdv__fila { cursor: pointer; }
+.bdv__fila:hover td,
+.bdv__fila--activa td { background: rgba(127, 127, 127, 0.08); }
+
+.bdv__bien { color: var(--success, #067647); font-weight: 600; }
+.bdv__mal { color: var(--danger, #b42318); font-weight: 700; }
+.bdv__ojo { color: var(--warning, #b54708); font-weight: 700; }
+
+.bdv__clase {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+}
+.bdv__clase--verdad { color: var(--success, #067647); }
+.bdv__clase--inflado { color: var(--danger, #b42318); font-weight: 600; }
+.bdv__clase--poco { color: var(--text-2); }
+.bdv__clase--subio { color: var(--warning, #b54708); }
+.bdv__clase--nada { color: var(--text-3, #8a8a8a); }
+
+td.num,
+th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.bdv__mas { margin-top: 0.75rem; }
+.bdv__ayuda { display: grid; gap: 0.25rem; margin: 1.25rem 0 0.5rem; }
+.bdv__ayuda div { display: flex; gap: 0.5rem; }
+.bdv__ayuda dt { font-weight: 600; min-width: 8rem; }
+.bdv__ayuda dd { margin: 0; }
+.chico { font-size: 0.8rem; }
+
+.bdv table td:first-child,
+.bdv table th:first-child { min-width: 14rem; }

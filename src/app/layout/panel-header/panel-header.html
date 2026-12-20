@@ -210,6 +210,18 @@
             <span class="shell__link-text">Historial de precio</span>
           </a>
         </li>
+        <!-- BP-430 bloque 2 (20-dic-2026) -- los eventos (Hot Sale, CyberMonday, Black Friday, Navidad) contra las cadenas de cerca. -->
+        <li>
+          <a
+            class="shell__link"
+            routerLink="/precios/bajo-de-verdad"
+            routerLinkActive="shell__link--active"
+            [attr.title]="iconsOnly() ? '¿Bajó de verdad?' : null"
+          >
+            <mat-icon>fact_check</mat-icon>
+            <span class="shell__link-text">¿Bajó de verdad?</span>
+          </a>
+        </li>
         <!-- 5-nov-2026 -- los carteles tenían que tener su lugar en el menú: antes solo se llegaba desde Importaciones. -->
         <li>
           <a
